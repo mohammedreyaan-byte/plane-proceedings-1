@@ -222,13 +222,13 @@ llm_config_variables = [
     },
     {
         "key": "LLM_PROVIDER",
-        "value": os.environ.get("LLM_PROVIDER", "openai"),
+        "value": os.environ.get("LLM_PROVIDER", "nvidia"),
         "category": "AI",
         "is_encrypted": False,
     },
     {
         "key": "LLM_MODEL",
-        "value": os.environ.get("LLM_MODEL", "gpt-4o-mini"),
+        "value": os.environ.get("LLM_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b"),
         "category": "AI",
         "is_encrypted": False,
     },

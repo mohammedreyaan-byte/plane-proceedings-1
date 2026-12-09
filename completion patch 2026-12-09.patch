@@ -1,0 +1,33 @@
+diff --git a/apps/admin/app/(all)/(dashboard)/sidebar-help-section.tsx b/apps/admin/app/(all)/(dashboard)/sidebar-help-section.tsx
+index 14beacf..a241945 100644
+--- a/apps/admin/app/(all)/(dashboard)/sidebar-help-section.tsx
++++ b/apps/admin/app/(all)/(dashboard)/sidebar-help-section.tsx
+@@ -12 +12 @@ import { Transition } from "@headlessui/react";
+-import { WEB_BASE_URL } from "@plane/constants";
++import { WEB_BASE_PATH } from "@plane/constants";
+@@ -48 +48,2 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
+-  const redirectionLink = encodeURI(WEB_BASE_URL + "/");
++  const webBasePath = WEB_BASE_PATH.replace(/^\/+|\/+$/g, "");
++  const redirectionLink = webBasePath ? `/${webBasePath}/` : "/";
+diff --git a/apps/admin/components/workspace/list-item.tsx b/apps/admin/components/workspace/list-item.tsx
+index 9594d7f..25b0683 100644
+--- a/apps/admin/components/workspace/list-item.tsx
++++ b/apps/admin/components/workspace/list-item.tsx
+@@ -10,2 +10 @@ import { observer } from "mobx-react";
+-import { WEB_BASE_URL } from "@plane/constants";
+-import { NewTabIcon } from "@plane/propel/icons";
++import { WEB_BASE_PATH } from "@plane/constants";
+@@ -27,0 +27,3 @@ export const WorkspaceListItem = observer(function WorkspaceListItem({ workspace
++  const webBasePath = WEB_BASE_PATH.replace(/^\/+|\/+$/g, "");
++  const workspacePath = [webBasePath, encodeURIComponent(workspace.slug)].filter(Boolean).join("/");
++
+@@ -31,2 +33 @@ export const WorkspaceListItem = observer(function WorkspaceListItem({ workspace
+-      href={`${WEB_BASE_URL}/${encodeURIComponent(workspace.slug)}`}
+-      target="_blank"
++      href={`/${workspacePath}/`}
+@@ -34 +34,0 @@ export const WorkspaceListItem = observer(function WorkspaceListItem({ workspace
+-      rel="noreferrer"
+@@ -84,3 +83,0 @@ export const WorkspaceListItem = observer(function WorkspaceListItem({ workspace
+-      <div className="flex-shrink-0">
+-        <NewTabIcon width={14} height={16} className="text-placeholder group-hover:text-secondary" />
+-      </div>

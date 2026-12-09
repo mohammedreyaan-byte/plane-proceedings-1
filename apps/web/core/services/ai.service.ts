@@ -21,6 +21,32 @@ export type TTaskPayload = {
   text_input: string;
 };
 
+export type TDocxIssueDraft = {
+  title: string;
+  description: string;
+  acceptance_criteria: string[];
+  type_id: string | null;
+  type_name: string;
+  priority: "urgent" | "high" | "medium" | "low" | "none";
+  labels: { id: string; name: string }[];
+  source_reference: string;
+};
+
+export type TDocxIssueDraftsResponse = {
+  project_name: string;
+  summary: string;
+  ideas: {
+    title: string;
+    detail: string;
+    category: "opportunity" | "risk" | "question" | "enhancement";
+    basis: "stated" | "inferred";
+    source_reference: string;
+  }[];
+  drafts: TDocxIssueDraft[];
+  type_options: { id: string; name: string }[];
+  label_options: { id: string; name: string }[];
+};
+
 export class AIService extends APIService {
   constructor() {
     super(API_BASE_URL);
@@ -31,6 +57,23 @@ export class AIService extends APIService {
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response;
+      });
+  }
+
+  async createIssueDraftsFromDocx(
+    workspaceSlug: string,
+    projectId: string,
+    file: File,
+    instructions = ""
+  ): Promise<TDocxIssueDraftsResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (instructions.trim()) formData.append("instructions", instructions.trim());
+
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai-issue-drafts-from-docx/`, formData)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
       });
   }
 
