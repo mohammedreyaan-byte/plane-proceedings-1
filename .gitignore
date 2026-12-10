@@ -126,3 +126,6 @@ packages/i18n/src/types/keys.generated.ts
 /.playwright-mcp/
 /prompts/
 /e2e-*.png
+
+# Local patches (export only, not for version control)
+/patches/
