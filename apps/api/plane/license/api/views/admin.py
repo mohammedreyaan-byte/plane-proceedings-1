@@ -320,11 +320,13 @@ class InstanceAdminSignInEndpoint(View):
         # Fetch the user
         user = User.objects.filter(email=email).first()
 
-        # Error out if the user is not present
+        # Error out if the user is not present.
+        # Use the same error as a wrong password so the response does not reveal
+        # whether an email is registered as an instance admin.
         if not user:
             exc = AuthenticationException(
-                error_code=AUTHENTICATION_ERROR_CODES["ADMIN_USER_DOES_NOT_EXIST"],
-                error_message="ADMIN_USER_DOES_NOT_EXIST",
+                error_code=AUTHENTICATION_ERROR_CODES["ADMIN_AUTHENTICATION_FAILED"],
+                error_message="ADMIN_AUTHENTICATION_FAILED",
                 payload={"email": email},
             )
             url = urljoin(

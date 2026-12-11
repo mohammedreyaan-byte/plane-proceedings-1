@@ -193,7 +193,8 @@ services:
       dockerfile: Dockerfile.ce
     restart: always
     ports:
-      - "6789:80"
+      # Caddy listens on LISTEN_HTTP_PORT (6789 from .env.6789) inside the container
+      - "6789:6789"
     user: "root"
     env_file:
       - .env.6789
