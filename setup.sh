@@ -59,8 +59,10 @@ for service in "${services[@]}"; do
     copy_env_file "${prefix}.env.example" "${prefix}.env" || success=false
 done
 
-# Generate SECRET_KEY for Django
-if [ -f "./apps/api/.env" ]; then
+# Generate SECRET_KEY for Django (skip when one is already set)
+if [ -f "./apps/api/.env" ] && grep -q "^SECRET_KEY=" ./apps/api/.env; then
+    echo -e "\n${GREEN}✓${NC} SECRET_KEY already present in apps/api/.env"
+elif [ -f "./apps/api/.env" ]; then
     echo -e "\n${YELLOW}Generating Django SECRET_KEY...${NC}"
     SECRET_KEY=$(tr -dc 'a-z0-9' < /dev/urandom | head -c50)
 
