@@ -7,7 +7,7 @@
   "repository": "https://github.com/makeplane/plane.git",
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev --concurrency=18",
+    "dev": "pnpm dev:packages && turbo run dev --concurrency=18",
     "dev:packages": "turbo run build --filter=./packages/* --concurrency=4",
     "dev:apps": "turbo run dev --filter=web --filter=admin --filter=space --concurrency=20",
     "dev:local": "pnpm dev:packages && pnpm dev:apps",

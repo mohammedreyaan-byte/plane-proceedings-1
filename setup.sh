@@ -77,10 +77,50 @@ else
     success=false
 fi
 
-# Activate pnpm (version set in package.json)
-corepack enable pnpm || success=false
-# Install Node dependencies
-pnpm install || success=false
+# Function to make pnpm available (version set in package.json)
+setup_pnpm() {
+    if command -v pnpm > /dev/null 2>&1; then
+        echo -e "${GREEN}✓${NC} pnpm found: $(pnpm --version)"
+        return 0
+    fi
+
+    # corepack writes its shims into the Node.js install directory by default.
+    # On Windows without admin rights that directory (C:\Program Files\nodejs) is read-only.
+    if corepack enable pnpm > /dev/null 2>&1 && command -v pnpm > /dev/null 2>&1; then
+        echo -e "${GREEN}✓${NC} pnpm enabled through corepack"
+        return 0
+    fi
+
+    # Fall back to a user-writable directory and put it first on PATH
+    local fallback_dir=""
+    if [ -n "$APPDATA" ]; then
+        fallback_dir="${APPDATA}/npm"
+    elif [ -n "$HOME" ]; then
+        fallback_dir="${HOME}/.local/bin"
+    fi
+
+    if [ -n "$fallback_dir" ]; then
+        mkdir -p "$fallback_dir"
+        if corepack enable --install-directory "$fallback_dir" pnpm > /dev/null 2>&1; then
+            export PATH="$fallback_dir:$PATH"
+            if command -v pnpm > /dev/null 2>&1; then
+                echo -e "${GREEN}✓${NC} pnpm enabled through corepack in $fallback_dir"
+                return 0
+            fi
+        fi
+    fi
+
+    echo -e "${RED}✗${NC} Could not enable pnpm."
+    echo -e "${RED}Install it manually with: npm install -g pnpm${NC}"
+    return 1
+}
+
+# Activate pnpm and install Node dependencies
+if setup_pnpm; then
+    pnpm install || success=false
+else
+    success=false
+fi
 
 # Summary
 echo -e "\n${YELLOW}Setup status:${NC}"

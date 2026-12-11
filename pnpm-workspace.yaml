@@ -261,3 +261,8 @@ minimumReleaseAgeExclude:
   - storybook@10.4.6
 
 confirmModulesPurge: false
+
+# pnpm 11 defaults this to "install", so every `pnpm run`/`pnpm exec` may re-link
+# node_modules. Turborepo starts many scripts in parallel, which lets several
+# pnpm processes rewrite node_modules at the same time and breaks the run.
+verifyDepsBeforeRun: false
