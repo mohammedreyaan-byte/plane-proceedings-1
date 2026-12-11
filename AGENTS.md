@@ -2,7 +2,8 @@
 
 ## Commands
 
-- `pnpm dev` - Start all dev servers (web:3000, admin:3001)
+- `pnpm dev` - Build workspace packages, then start all dev servers (web:3000, admin:3001, space:3002, live)
+- `pnpm dev:local` - Same as `pnpm dev` (explicit two-step form)
 - `pnpm build` - Build all packages and apps
 - `pnpm check` - Run all checks (format, lint, types)
 - `pnpm check:lint` - OxLint across all packages
@@ -10,6 +11,12 @@
 - `pnpm fix` - Auto-fix format and lint issues
 - `pnpm turbo run <command> --filter=<package>` - Target specific package/app
 - `pnpm --filter=@plane/ui storybook` - Start Storybook on port 6006
+
+## pnpm Configuration
+
+- pnpm 11 reads only auth and registry settings from `.npmrc`.
+- Put every other pnpm setting in `pnpm-workspace.yaml`, in camelCase (for example `nodeLinker`, `verifyDepsBeforeRun`).
+- `verifyDepsBeforeRun` is off. This stops parallel Turbo tasks from re-linking `node_modules` during `pnpm dev`.
 
 ## Code Style
 

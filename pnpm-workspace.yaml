@@ -266,3 +266,47 @@ confirmModulesPurge: false
 # node_modules. Turborepo starts many scripts in parallel, which lets several
 # pnpm processes rewrite node_modules at the same time and breaks the run.
 verifyDepsBeforeRun: false
+
+# ------------------------------
+# Workspace and node_modules
+# ------------------------------
+
+# Use local workspace packages and symlink them instead of downloading copies
+preferWorkspacePackages: true
+linkWorkspacePackages: true
+
+# One lockfile for the whole monorepo
+sharedWorkspaceLockfile: true
+
+# New dependencies from the workspace are saved with the workspace: protocol
+saveWorkspaceProtocol: true
+
+# Use the isolated linker (best compatibility with the Node ecosystem)
+nodeLinker: isolated
+
+# Hoist shared tools to the root to prevent duplicates
+publicHoistPattern:
+  - typescript
+  - eslint
+  - "*@plane/*"
+  - vite
+  - turbo
+
+# ------------------------------
+# Dependency resolution
+# ------------------------------
+
+# Pick the highest compatible version across the workspace
+resolutionMode: highest
+autoInstallPeers: true
+strictPeerDependencies: false
+
+# ------------------------------
+# Install behaviour
+# ------------------------------
+
+# Reuse build output cached for native modules (sharp, esbuild, ...)
+sideEffectsCache: true
+
+# In CI, refuse to modify the lockfile (prevents drift)
+preferFrozenLockfile: true
