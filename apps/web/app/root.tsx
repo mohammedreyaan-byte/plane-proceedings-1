@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import Script from "next/script";
 import { Links, Meta, Outlet, Scripts } from "react-router";
 import type { LinksFunction } from "react-router";
-import { ThemeProvider, useTheme } from "next-themes";
+import { ThemeProvider } from "next-themes";
 // plane imports
 import { SITE_DESCRIPTION, SITE_NAME } from "@plane/constants";
 import { cn } from "@plane/utils";
@@ -135,11 +135,14 @@ export default function Root() {
 }
 
 export function HydrateFallback() {
-  const { resolvedTheme } = useTheme();
-
-  // if we are on the server or the theme is not resolved, return an empty div
-  if (typeof window === "undefined" || resolvedTheme === undefined) return <div />;
-
+  // The server shell (Layout) renders the route content inside a Suspense
+  // boundary; on the client, React Router shows this fallback while route
+  // modules load. Hydration compares the two trees — they must match.
+  // Previously the server rendered an empty <div /> here (no route loader
+  // ran on the server, so the boundary resolved to the fallback) while the
+  // client rendered the spinner once the theme was resolved, which threw
+  // error #418 and forced a full client re-render (#423). Render the same
+  // spinner on both sides so the first client paint hydrates cleanly.
   return (
     <div className="relative flex h-screen w-full items-center justify-center bg-canvas">
       <LogoSpinner />
