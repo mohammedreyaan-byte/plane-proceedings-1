@@ -179,8 +179,8 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
             </p>
             <div className="flex items-center justify-center gap-2 pt-4">
               {allWorkspaces && allWorkspaces.length > 0 && (
-                <Link href="/" className={cn(getButtonStyling("primary", "base"))}>
-                  Go Home
+                <Link href="/workspaces" className={cn(getButtonStyling("primary", "base"))}>
+                  Go to workspaces
                 </Link>
               )}
               {allWorkspaces?.length > 0 && (

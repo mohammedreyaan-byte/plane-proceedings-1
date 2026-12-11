@@ -38,6 +38,9 @@ export const coreRoutes: RouteConfigEntry[] = [
   // Invitations
   layout("./(all)/invitations/layout.tsx", [route("invitations", "./(all)/invitations/page.tsx")]),
 
+  // Workspaces list
+  layout("./(all)/workspaces/layout.tsx", [route("workspaces", "./(all)/workspaces/page.tsx")]),
+
   // Workspace Invitations
   layout("./(all)/workspace-invitations/layout.tsx", [
     route("workspace-invitations", "./(all)/workspace-invitations/page.tsx"),
