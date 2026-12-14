@@ -72,7 +72,7 @@ services:
 
   worker:
     container_name: plane-6789-worker
-    image: plane-6789-worker
+    image: plane-6789-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api
@@ -89,7 +89,7 @@ services:
 
   beat-worker:
     container_name: plane-6789-beat-worker
-    image: plane-6789-beat-worker
+    image: plane-6789-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api
@@ -106,7 +106,9 @@ services:
 
   migrator:
     container_name: plane-6789-migrator
-    image: plane-6789-migrator
+    # Same image as api/worker/beat, so one build updates the migrator too.
+    # A separate migrator image went stale and missed new migrations.
+    image: plane-6789-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api

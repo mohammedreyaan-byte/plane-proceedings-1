@@ -319,6 +319,76 @@ def test_daily_limit_returns_429(
 
 
 @pytest.mark.django_db
+def test_workspace_daily_limit_returns_429(api_client, workspace, create_user, project, member_user, monkeypatch):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    ProjectMember.objects.create(
+        project=project, member=member_user, workspace=workspace, role=15
+    )
+    use_ai(monkeypatch)
+    # User limit stays high; the workspace limit must stop the second user too.
+    monkeypatch.setenv("AI_ASK_USER_DAILY_LIMIT", "50")
+    monkeypatch.setenv("AI_ASK_WORKSPACE_DAILY_LIMIT", "1")
+    api_client.force_authenticate(user=create_user)
+    first = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert first.status_code == 200
+    api_client.force_authenticate(user=member_user)
+    second = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert second.status_code == 429
+    last = (
+        AIAskUsageLog.objects.filter(user=member_user)
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    assert last.outcome == "rate_limited"
+
+
+@pytest.mark.django_db
+def test_invalid_provider_answer_is_safe_error(api_client, workspace, create_user, project, monkeypatch):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    use_ai(monkeypatch)
+
+    def bad_ai(task, prompt, *args, **kwargs):
+        return ("this is not json", None)
+
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_response", bad_ai
+    )
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code == 502
+    assert "unreadable" in response.data["error"] or "could not read" in response.data["error"]
+    assert AIAskUsageLog.objects.get(user=create_user).outcome == "error"
+
+
+@pytest.mark.django_db
+def test_unauthenticated_request_is_blocked(api_client, workspace):
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code in (401, 403)
+    assert AIAskUsageLog.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_admin_role_can_use_ask(api_client, workspace, create_user, project, monkeypatch):
+    # The workspace fixture owner already has role 20 (Admin).
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    use_ai(monkeypatch)
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code == 200
+    assert response.data["matched"] is True
+
+
+@pytest.mark.django_db
 def test_usage_log_never_stores_question_or_answer_text(
     api_client, workspace, create_user, project, monkeypatch
 ):
