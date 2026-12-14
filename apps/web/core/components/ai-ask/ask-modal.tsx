@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
-import { AlertCircle, Sparkles, X } from "lucide-react";
+import { AlertCircle, Info, Loader2, Sparkles, X } from "lucide-react";
 // plane imports
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
@@ -45,6 +45,7 @@ export function AskGmcJiraModal(props: Props) {
     if (!canAsk) return;
     setIsLoading(true);
     setErrorMessage("");
+    setResult(null);
     try {
       const res = await aiService.askIssues(workspaceSlug, trimmedQuestion);
       setResult(res);
@@ -107,6 +108,21 @@ export function AskGmcJiraModal(props: Props) {
           </div>
         </form>
 
+        {isLoading && (
+          <div className="flex items-center gap-3 rounded-md border border-subtle bg-layer-1 px-4 py-3">
+            <Loader2 className="size-5 shrink-0 animate-spin text-accent-primary" />
+            <div>
+              <p className="text-13 font-medium text-primary">Asking GMC Jira...</p>
+              <p className="text-12 text-tertiary">Reading your work items and writing the answer.</p>
+            </div>
+            <div className="ml-auto flex gap-1" aria-hidden="true">
+              <span className="size-1.5 animate-bounce rounded-full bg-accent-primary" />
+              <span className="size-1.5 animate-bounce rounded-full bg-accent-primary [animation-delay:0.1s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-accent-primary [animation-delay:0.2s]" />
+            </div>
+          </div>
+        )}
+
         {errorMessage && (
           <div className="flex items-start gap-2 rounded-md bg-danger-subtle px-3 py-2 text-13 text-danger-secondary">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -114,7 +130,14 @@ export function AskGmcJiraModal(props: Props) {
           </div>
         )}
 
-        {result && (
+        {result && !result.matched && (
+          <div className="flex items-start gap-2 rounded-md bg-warning-subtle px-3 py-2 text-13 text-warning-primary" role="alert">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <p>No matching work item found. Try asking about a different topic.</p>
+          </div>
+        )}
+
+        {result && result.matched && (
           <div className="space-y-3 rounded-md border border-subtle bg-layer-1 p-3">
             <div className="whitespace-pre-wrap text-14 text-primary">{result.answer}</div>
             {result.sources.length > 0 && (

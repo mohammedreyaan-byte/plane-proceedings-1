@@ -94,9 +94,19 @@ def use_ai(monkeypatch, answer='{"answer":"Login bug is open.","source_ids":[]}'
 
     def fake_response(task, prompt, *args, **kwargs):
         if capture is not None:
-            capture["task"] = task
-            capture["prompt"] = prompt
+            capture.setdefault("calls", []).append({"task": task, "prompt": prompt, "options": kwargs})
             capture["options"] = kwargs
+        if "SELECT the issue IDs" in task:
+            # Pick every candidate in the catalog, like the AI would for a broad question.
+            ids = []
+            for line in prompt.splitlines():
+                token = line.split(" | ")[0].strip()
+                if len(token) == 36 and token.count("-") == 4:
+                    ids.append(token)
+            return (json.dumps({"ids": ids[:8]}), None)
+        if capture is not None:
+            capture["prompt"] = prompt
+            capture["task"] = task
         return (answer, None)
 
     monkeypatch.setattr(
@@ -177,19 +187,21 @@ def test_no_ai_key_returns_503_and_makes_no_provider_call(
 
 
 @pytest.mark.django_db
-def test_no_match_returns_message_without_provider_call(
+def test_semantic_no_match_returns_alert_message(
     api_client, workspace, create_user, project, monkeypatch
 ):
     make_issue("Login bug on sign in", project, workspace, create_user)
     use_ai(monkeypatch)
-    called = {}
+    calls = []
 
-    def fail(*args, **kwargs):
-        called["yes"] = True
-        return ("should not happen", None)
+    def fake(task, prompt, *args, **kwargs):
+        calls.append(task)
+        if "SELECT the issue IDs" in task:
+            return (json.dumps({"ids": []}), None)
+        return ('{"answer":"I did not find this.","matched":false,"source_ids":[]}', None)
 
     monkeypatch.setattr(
-        "plane.app.views.external.ai_ask_issues.get_llm_response", fail
+        "plane.app.views.external.ai_ask_issues.get_llm_response", fake
     )
     api_client.force_authenticate(user=create_user)
     response = api_client.post(
@@ -201,7 +213,7 @@ def test_no_match_returns_message_without_provider_call(
     assert response.data["answer"] == NO_MATCH_MESSAGE
     assert response.data["matched"] is False
     assert response.data["sources"] == []
-    assert not called
+    assert len(calls) == 2
     log = AIAskUsageLog.objects.get(user=create_user)
     assert log.outcome == "no_match"
     assert log.question_length == len("zebra quantum pineapple")
