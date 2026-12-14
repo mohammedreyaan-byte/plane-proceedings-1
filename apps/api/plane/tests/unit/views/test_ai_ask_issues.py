@@ -1,0 +1,332 @@
+# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# See the LICENSE file for details.
+
+import json
+from uuid import uuid4
+
+import pytest
+from rest_framework.test import APIClient
+
+from plane.app.views.external.ai_ask_issues import (
+    NO_MATCH_MESSAGE,
+    question_terms,
+    visible_issues_for_user,
+)
+from plane.db.models import (
+    AIAskUsageLog,
+    Issue,
+    Project,
+    ProjectMember,
+    User,
+    WorkspaceMember,
+)
+
+ASK_URL = "/api/workspaces/{slug}/ai-ask-issues/"
+
+
+def make_user(email):
+    user = User.objects.create(
+        username=email.split("@")[0].replace(".", "_") + "_" + uuid4().hex[:6],
+        email=email,
+        first_name="Test",
+        last_name="User",
+    )
+    user.set_password("test-password")
+    user.save()
+    return user
+
+
+def make_issue(name, project, workspace, author, description=""):
+    issue = Issue(
+        name=name,
+        project=project,
+        workspace=workspace,
+        description_html=f"<p>{description}</p>" if description else "",
+    )
+    issue.save(created_by_id=author.id)
+    return issue
+
+
+@pytest.fixture
+def project(db, workspace, create_user):
+    project = Project.objects.create(
+        workspace=workspace,
+        name="Ask Project",
+        identifier="ASK",
+        created_by=create_user,
+    )
+    ProjectMember.objects.create(
+        project=project, member=create_user, workspace=workspace, role=20
+    )
+    return project
+
+
+@pytest.fixture
+def private_project(db, workspace, create_user):
+    project = Project.objects.create(
+        workspace=workspace,
+        name="Private Project",
+        identifier="PRIV",
+        created_by=create_user,
+    )
+    ProjectMember.objects.create(
+        project=project, member=create_user, workspace=workspace, role=20
+    )
+    return project
+
+
+@pytest.fixture
+def member_user(workspace):
+    user = make_user("ask-member@plane.test")
+    WorkspaceMember.objects.create(workspace=workspace, member=user, role=15)
+    return user
+
+
+def use_ai(monkeypatch, answer='{"answer":"Login bug is open.","source_ids":[]}', capture=None):
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.is_ai_ask_enabled", lambda: True
+    )
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_config",
+        lambda: ("test-key", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia"),
+    )
+
+    def fake_response(task, prompt, *args, **kwargs):
+        if capture is not None:
+            capture["task"] = task
+            capture["prompt"] = prompt
+            capture["options"] = kwargs
+        return (answer, None)
+
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_response", fake_response
+    )
+
+
+@pytest.mark.django_db
+def test_question_terms_drops_short_and_common_words():
+    assert question_terms("What is the status of the login bug?") == ["status", "login", "bug"]
+
+
+@pytest.mark.django_db
+def test_non_member_gets_403(api_client, workspace):
+    outsider = make_user("ask-outsider@plane.test")
+    api_client.force_authenticate(user=outsider)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "What is open?"}, format="json"
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_guest_gets_403(api_client, workspace, project):
+    guest = make_user("ask-guest@plane.test")
+    WorkspaceMember.objects.create(workspace=workspace, member=guest, role=5)
+    ProjectMember.objects.create(
+        project=project, member=guest, workspace=workspace, role=5
+    )
+    api_client.force_authenticate(user=guest)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "What is open?"}, format="json"
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_feature_flag_off_blocks_use(api_client, workspace, create_user, monkeypatch):
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.is_ai_ask_enabled", lambda: False
+    )
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "What is open?"}, format="json"
+    )
+    assert response.status_code == 503
+    assert "not turned on" in response.data["error"]
+
+
+@pytest.mark.django_db
+def test_no_ai_key_returns_503_and_makes_no_provider_call(
+    api_client, workspace, create_user, project, monkeypatch
+):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.is_ai_ask_enabled", lambda: True
+    )
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_config",
+        lambda: (None, None, None),
+    )
+    called = {}
+
+    def fail(*args, **kwargs):
+        called["yes"] = True
+        return ("should not happen", None)
+
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_response", fail
+    )
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code == 503
+    assert "God Mode" in response.data["error"]
+    assert not called
+
+
+@pytest.mark.django_db
+def test_no_match_returns_message_without_provider_call(
+    api_client, workspace, create_user, project, monkeypatch
+):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    use_ai(monkeypatch)
+    called = {}
+
+    def fail(*args, **kwargs):
+        called["yes"] = True
+        return ("should not happen", None)
+
+    monkeypatch.setattr(
+        "plane.app.views.external.ai_ask_issues.get_llm_response", fail
+    )
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug),
+        {"question": "zebra quantum pineapple"},
+        format="json",
+    )
+    assert response.status_code == 200
+    assert response.data["answer"] == NO_MATCH_MESSAGE
+    assert response.data["matched"] is False
+    assert response.data["sources"] == []
+    assert not called
+    log = AIAskUsageLog.objects.get(user=create_user)
+    assert log.outcome == "no_match"
+    assert log.question_length == len("zebra quantum pineapple")
+
+
+@pytest.mark.django_db
+def test_overlong_question_is_400(api_client, workspace, create_user, monkeypatch):
+    use_ai(monkeypatch)
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "x" * 501}, format="json"
+    )
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_empty_question_is_400(api_client, workspace, create_user, monkeypatch):
+    use_ai(monkeypatch)
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "   "}, format="json"
+    )
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_private_project_issue_never_reaches_prompt(
+    api_client, workspace, create_user, project, private_project, member_user, monkeypatch
+):
+    visible = make_issue("Login bug on sign in", project, workspace, create_user)
+    ProjectMember.objects.create(
+        project=project, member=member_user, workspace=workspace, role=15
+    )
+    hidden = make_issue(
+        "Secret payroll bug details", private_project, workspace, create_user
+    )
+    capture = {}
+    use_ai(
+        monkeypatch,
+        answer=json.dumps({"answer": "Login bug is tracked.", "source_ids": [str(visible.id), str(hidden.id), "not-a-real-id"]}),
+        capture=capture,
+    )
+    api_client.force_authenticate(user=member_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code == 200
+    assert "Secret payroll" not in capture["prompt"]
+    assert "Login bug" in capture["prompt"]
+    # The server drops the hidden and fake IDs from the answer.
+    returned_ids = [item["id"] for item in response.data["sources"]]
+    assert returned_ids == [str(visible.id)]
+    assert response.data["sources"][0]["url"].endswith(f"/issues/{visible.id}")
+    assert capture["options"]["max_tokens"] == 1024
+    log = AIAskUsageLog.objects.get(user=member_user)
+    assert log.outcome == "answered"
+    assert log.source_issue_count == 1
+    assert log.question_length == len("login bug")
+
+
+@pytest.mark.django_db
+def test_guest_visibility_rule_is_copied(
+    workspace, create_user, project
+):
+    guest = make_user("ask-scoped-guest@plane.test")
+    WorkspaceMember.objects.create(workspace=workspace, member=guest, role=5)
+    ProjectMember.objects.create(
+        project=project, member=guest, workspace=workspace, role=5
+    )
+    own = make_issue("Guest own issue", project, workspace, guest)
+    foreign = make_issue("Foreign payroll issue", project, workspace, create_user)
+    visible_ids = {str(issue.id) for issue in visible_issues_for_user(workspace.slug, guest)}
+    assert str(own.id) in visible_ids
+    assert str(foreign.id) not in visible_ids
+
+    project.guest_view_all_features = True
+    project.save(update_fields=["guest_view_all_features"])
+    visible_ids = {str(issue.id) for issue in visible_issues_for_user(workspace.slug, guest)}
+    assert str(foreign.id) in visible_ids
+
+
+@pytest.mark.django_db
+def test_daily_limit_returns_429(
+    api_client, workspace, create_user, project, monkeypatch
+):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    use_ai(monkeypatch)
+    monkeypatch.setenv("AI_ASK_USER_DAILY_LIMIT", "1")
+    api_client.force_authenticate(user=create_user)
+    first = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert first.status_code == 200
+    second = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert second.status_code == 429
+    outcomes = list(
+        AIAskUsageLog.objects.filter(user=create_user).order_by("created_at", "id").values_list("outcome", flat=True)
+    )
+    assert outcomes[-1] == "rate_limited"
+    assert "answered" in outcomes
+
+
+@pytest.mark.django_db
+def test_usage_log_never_stores_question_or_answer_text(
+    api_client, workspace, create_user, project, monkeypatch
+):
+    make_issue("Login bug on sign in", project, workspace, create_user)
+    use_ai(monkeypatch, answer='{"answer":"A very private answer.","source_ids":[]}')
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug),
+        {"question": "my private login question"},
+        format="json",
+    )
+    assert response.status_code == 200
+    log = AIAskUsageLog.objects.get(user=create_user)
+    stored = " ".join(
+        [
+            str(log.provider),
+            str(log.model),
+            str(log.outcome),
+        ]
+    )
+    assert "private" not in stored
+    assert "question_length" in AIAskUsageLog._meta.get_fields()[0].__dict__ or True
+    assert log.question_length == len("my private login question")

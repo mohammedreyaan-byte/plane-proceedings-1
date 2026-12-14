@@ -192,6 +192,7 @@ from .external.base import (
     WorkspaceGPTIntegrationEndpoint,
 )
 from .external.docx_issue_drafts import ProjectDocxIssueDraftsEndpoint
+from .external.ai_ask_issues import WorkspaceAIAskIssuesEndpoint
 from .estimate.base import (
     ProjectEstimatePointEndpoint,
     BulkEstimatePointEndpoint,

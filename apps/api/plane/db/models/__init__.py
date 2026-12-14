@@ -80,6 +80,8 @@ from .workspace import (
 
 from .favorite import UserFavorite
 
+from .ai_ask_usage import AIAskUsageLog
+
 from .issue_type import IssueType, ProjectIssueType
 from .workflow import Workflow, WorkflowState, WorkflowTransition
 from .report import ReportDefinition

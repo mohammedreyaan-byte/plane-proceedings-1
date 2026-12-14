@@ -24,6 +24,7 @@ export interface IBaseCommandPaletteStore {
   isAnyModalOpen: boolean;
   // observables
   isCreateProjectModalOpen: boolean;
+  isAskGmcJiraModalOpen: boolean;
   isCreateCycleModalOpen: boolean;
   isCreateModuleModalOpen: boolean;
   isCreateViewModalOpen: boolean;
@@ -42,6 +43,7 @@ export interface IBaseCommandPaletteStore {
   getIsProjectListOpen: (projectId: string) => boolean;
   // toggle actions
   toggleCreateProjectModal: (value?: boolean) => void;
+  toggleAskGmcJiraModal: (value?: boolean) => void;
   toggleCreateCycleModal: (value?: boolean) => void;
   toggleCreateViewModal: (value?: boolean) => void;
   toggleCreatePageModal: (value?: TCreatePageModal) => void;
@@ -57,6 +59,7 @@ export interface IBaseCommandPaletteStore {
 export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
   // observables
   isCreateProjectModalOpen: boolean = false;
+  isAskGmcJiraModalOpen: boolean = false;
   isCreateCycleModalOpen: boolean = false;
   isCreateModuleModalOpen: boolean = false;
   isCreateViewModalOpen: boolean = false;
@@ -77,6 +80,7 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
     makeObservable(this, {
       // observable
       isCreateProjectModalOpen: observable.ref,
+      isAskGmcJiraModalOpen: observable.ref,
       isCreateCycleModalOpen: observable.ref,
       isCreateModuleModalOpen: observable.ref,
       isCreateViewModalOpen: observable.ref,
@@ -91,6 +95,7 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
       projectListOpenMap: observable,
       // toggle actions
       toggleCreateProjectModal: action,
+      toggleAskGmcJiraModal: action,
       toggleCreateCycleModal: action,
       toggleCreateViewModal: action,
       toggleCreatePageModal: action,
@@ -118,6 +123,7 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
       this.isCreateIssueModalOpen ||
       this.isCreateCycleModalOpen ||
       this.isCreateProjectModalOpen ||
+      this.isAskGmcJiraModalOpen ||
       this.isCreateModuleModalOpen ||
       this.isCreateViewModalOpen ||
       store.powerK.isShortcutsListModalOpen ||
@@ -150,6 +156,14 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
       this.isCreateProjectModalOpen = value;
     } else {
       this.isCreateProjectModalOpen = !this.isCreateProjectModalOpen;
+    }
+  };
+
+  toggleAskGmcJiraModal = (value?: boolean) => {
+    if (value !== undefined) {
+      this.isAskGmcJiraModalOpen = value;
+    } else {
+      this.isAskGmcJiraModalOpen = !this.isAskGmcJiraModalOpen;
     }
   };
 
