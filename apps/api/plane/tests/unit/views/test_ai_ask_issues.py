@@ -412,3 +412,29 @@ def test_usage_log_never_stores_question_or_answer_text(
     assert "private" not in stored
     assert "question_length" in AIAskUsageLog._meta.get_fields()[0].__dict__ or True
     assert log.question_length == len("my private login question")
+
+
+@pytest.mark.django_db
+def test_answer_uses_short_codes_not_long_ids(
+    api_client, workspace, create_user, project, monkeypatch
+):
+    issue = make_issue("Login bug on sign in", project, workspace, create_user)
+    # The model prints the full ID and a shortened form. The server must
+    # replace both with the short code ASK-1 before sending the answer.
+    answer = json.dumps(
+        {
+            "answer": f"Work item {issue.id} and {str(issue.id)[:13]} are open.",
+            "matched": True,
+            "source_ids": [str(issue.id)],
+        }
+    )
+    use_ai(monkeypatch, answer=answer)
+    api_client.force_authenticate(user=create_user)
+    response = api_client.post(
+        ASK_URL.format(slug=workspace.slug), {"question": "login bug"}, format="json"
+    )
+    assert response.status_code == 200
+    identifier = response.data["sources"][0]["identifier"]
+    assert identifier in response.data["answer"]
+    assert str(issue.id) not in response.data["answer"]
+    assert str(issue.id)[:13] not in response.data["answer"]
