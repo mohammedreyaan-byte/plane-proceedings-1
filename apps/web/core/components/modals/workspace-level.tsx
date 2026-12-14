@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // components
+import { AskGmcJiraModal } from "@/components/ai-ask/ask-modal";
 import { CreateProjectModal } from "@/components/project/create-project-modal";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
@@ -17,13 +18,19 @@ export type TWorkspaceLevelModalsProps = {
 export const WorkspaceLevelModals = observer(function WorkspaceLevelModals(props: TWorkspaceLevelModalsProps) {
   const { workspaceSlug } = props;
   // store hooks
-  const { isCreateProjectModalOpen, toggleCreateProjectModal } = useCommandPalette();
+  const { isAskGmcJiraModalOpen, isCreateProjectModalOpen, toggleAskGmcJiraModal, toggleCreateProjectModal } =
+    useCommandPalette();
 
   return (
     <>
       <CreateProjectModal
         isOpen={isCreateProjectModalOpen}
         onClose={() => toggleCreateProjectModal(false)}
+        workspaceSlug={workspaceSlug.toString()}
+      />
+      <AskGmcJiraModal
+        isOpen={isAskGmcJiraModalOpen}
+        onClose={() => toggleAskGmcJiraModal(false)}
         workspaceSlug={workspaceSlug.toString()}
       />
     </>

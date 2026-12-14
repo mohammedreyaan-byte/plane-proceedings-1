@@ -36,6 +36,7 @@ services:
 
   api:
     container_name: api
+    image: plane-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api
@@ -51,6 +52,8 @@ services:
 
   worker:
     container_name: bgworker
+    # Shared backend image: one build updates api, worker, beat and migrator.
+    image: plane-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api
@@ -67,6 +70,7 @@ services:
 
   beat-worker:
     container_name: beatworker
+    image: plane-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api
@@ -83,6 +87,7 @@ services:
 
   migrator:
     container_name: plane-migrator
+    image: plane-api
     build:
       context: ./apps/api
       dockerfile: Dockerfile.api

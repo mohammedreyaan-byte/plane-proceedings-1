@@ -6,7 +6,7 @@ from django.urls import path
 
 
 from plane.app.views import UnsplashEndpoint
-from plane.app.views import GPTIntegrationEndpoint, ProjectDocxIssueDraftsEndpoint, WorkspaceGPTIntegrationEndpoint
+from plane.app.views import GPTIntegrationEndpoint, ProjectDocxIssueDraftsEndpoint, WorkspaceGPTIntegrationEndpoint, WorkspaceAIAskIssuesEndpoint
 
 
 urlpatterns = [
@@ -20,6 +20,11 @@ urlpatterns = [
         "workspaces/<str:slug>/ai-assistant/",
         WorkspaceGPTIntegrationEndpoint.as_view(),
         name="importer",
+    ),
+    path(
+        "workspaces/<str:slug>/ai-ask-issues/",
+        WorkspaceAIAskIssuesEndpoint.as_view(),
+        name="ai-ask-issues",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/ai-issue-drafts-from-docx/",

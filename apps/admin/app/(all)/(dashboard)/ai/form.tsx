@@ -8,12 +8,19 @@ import { Lightbulb } from "lucide-react";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { IFormattedInstanceConfiguration, TInstanceAIConfigurationKeys } from "@plane/types";
+import { ToggleSwitch } from "@plane/ui";
 import type { TControllerInputFormField } from "@/components/common/controller-input";
 import { ControllerInput } from "@/components/common/controller-input";
 import { useInstance } from "@/hooks/store";
 
 type IInstanceAIForm = { config: IFormattedInstanceConfiguration };
 type AIFormValues = Record<TInstanceAIConfigurationKeys, string>;
+type AIForm = {
+  LLM_API_KEY: string;
+  LLM_MODEL: string;
+  LLM_PROVIDER: string;
+  AI_ASK_ENABLED: string;
+};
 
 const PROVIDERS = {
   nvidia: {
@@ -53,17 +60,19 @@ export function InstanceAIForm({ config }: IInstanceAIForm) {
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<AIFormValues>({
+  } = useForm<AIForm>({
     defaultValues: {
       LLM_API_KEY: config["LLM_API_KEY"] || "",
       LLM_MODEL: config["LLM_MODEL"] || PROVIDERS[initialProvider].model,
       LLM_PROVIDER: initialProvider,
+      AI_ASK_ENABLED: config["AI_ASK_ENABLED"] || "0",
     },
   });
 
   const selectedProviderKey = watch("LLM_PROVIDER");
   const provider = (selectedProviderKey in PROVIDERS ? selectedProviderKey : "nvidia") as ProviderKey;
   const selectedProvider = PROVIDERS[provider];
+  const aiAskEnabled = Boolean(parseInt(watch("AI_ASK_ENABLED") ?? "0"));
   const aiFormFields: TControllerInputFormField[] = [
     {
       key: "LLM_MODEL",
@@ -98,8 +107,13 @@ export function InstanceAIForm({ config }: IInstanceAIForm) {
     },
   ];
 
-  const onSubmit = async (formData: AIFormValues) => {
-    const payload: Partial<AIFormValues> = { ...formData };
+  const onSubmit = async (formData: AIForm) => {
+    const payload: Partial<AIFormValues> = {
+      LLM_API_KEY: formData.LLM_API_KEY,
+      LLM_MODEL: formData.LLM_MODEL,
+      LLM_PROVIDER: formData.LLM_PROVIDER as ProviderKey,
+      AI_ASK_ENABLED: formData.AI_ASK_ENABLED,
+    };
     await updateInstanceConfigurations(payload)
       .then(() => setToast({ type: TOAST_TYPE.SUCCESS, title: "Success", message: "AI Settings updated successfully" }))
       .catch((err) => {
@@ -169,6 +183,18 @@ export function InstanceAIForm({ config }: IInstanceAIForm) {
               />
             </div>
           ))}
+        </div>
+      </div>
+      <div className="flex w-full items-center gap-14 rounded-sm border-t border-subtle pt-6">
+        <div className="grow">
+          <div className="pb-1 text-16 font-medium">Ask GMC Jira</div>
+          <div className="text-11 leading-5 font-regular text-tertiary">
+            Lets workspace members ask questions about work items. Answers come only from work items they can see. It
+            creates, edits and closes nothing.
+          </div>
+        </div>
+        <div className="shrink-0 pr-4">
+          <ToggleSwitch value={aiAskEnabled} onChange={(value) => setValue("AI_ASK_ENABLED", value ? "1" : "0", { shouldDirty: true })} size="sm" />
         </div>
       </div>
 

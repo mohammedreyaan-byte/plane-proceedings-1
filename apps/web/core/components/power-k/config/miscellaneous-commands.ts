@@ -5,7 +5,7 @@
  */
 
 import { useCallback } from "react";
-import { PanelLeft } from "lucide-react";
+import { PanelLeft, Sparkles } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, SearchIcon } from "@plane/propel/icons";
 // plane imports
@@ -14,12 +14,16 @@ import { copyTextToClipboard } from "@plane/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
+import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { useInstance } from "@/hooks/store/use-instance";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { usePowerK } from "@/hooks/store/use-power-k";
 
 export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   // store hooks
   const { toggleSidebar } = useAppTheme();
+  const { config } = useInstance();
+  const { toggleAskGmcJiraModal } = useCommandPalette();
   const { topNavInputRef, topNavSearchInputRef } = usePowerK();
   // translation
   const { t } = useTranslation();
@@ -88,5 +92,21 @@ export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
       isVisible: () => true,
       closeOnSelect: true,
     },
+    ...(Boolean(config?.has_llm_configured) && Boolean(config?.is_ai_ask_enabled)
+      ? [
+          {
+            id: "ask_gmc_jira",
+            group: "miscellaneous" as const,
+            type: "action" as const,
+            i18n_title: "power_k.miscellaneous_actions.ask_gmc_jira",
+            icon: Sparkles,
+            keywords: ["ask", "gmc jira", "ai", "question", "work items", "issues"],
+            action: () => toggleAskGmcJiraModal(true),
+            isEnabled: () => true,
+            isVisible: () => true,
+            closeOnSelect: true,
+          },
+        ]
+      : []),
   ];
 };

@@ -63,6 +63,7 @@ class InstanceEndpoint(BaseAPIView):
             POSTHOG_HOST,
             UNSPLASH_ACCESS_KEY,
             LLM_API_KEY,
+            AI_ASK_ENABLED,
         ) = get_configuration_value(
             [
                 {
@@ -122,6 +123,10 @@ class InstanceEndpoint(BaseAPIView):
                     "key": "LLM_API_KEY",
                     "default": os.environ.get("LLM_API_KEY", ""),
                 },
+                {
+                    "key": "AI_ASK_ENABLED",
+                    "default": os.environ.get("AI_ASK_ENABLED", "0"),
+                },
             ]
         )
 
@@ -151,6 +156,7 @@ class InstanceEndpoint(BaseAPIView):
 
         # Open AI settings
         data["has_llm_configured"] = bool(LLM_API_KEY)
+        data["is_ai_ask_enabled"] = AI_ASK_ENABLED == "1"
 
         # File size settings
         data["file_size_limit"] = float(os.environ.get("FILE_SIZE_LIMIT", 5242880))

@@ -47,6 +47,24 @@ export type TDocxIssueDraftsResponse = {
   label_options: { id: string; name: string }[];
 };
 
+export type TAskSource = {
+  id: string;
+  title: string;
+  identifier: string;
+  project_id: string;
+  project_identifier: string;
+  project_name: string;
+  state: string;
+  priority: string;
+  url: string;
+};
+
+export type TAskIssuesResponse = {
+  answer: string;
+  sources: TAskSource[];
+  matched: boolean;
+};
+
 export class AIService extends APIService {
   constructor() {
     super(API_BASE_URL);
@@ -71,6 +89,14 @@ export class AIService extends APIService {
     if (instructions.trim()) formData.append("instructions", instructions.trim());
 
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai-issue-drafts-from-docx/`, formData)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async askIssues(workspaceSlug: string, question: string): Promise<TAskIssuesResponse> {
+    return this.post(`/api/workspaces/${workspaceSlug}/ai-ask-issues/`, { question })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

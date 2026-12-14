@@ -232,6 +232,12 @@ llm_config_variables = [
         "category": "AI",
         "is_encrypted": False,
     },
+    {
+        "key": "AI_ASK_ENABLED",
+        "value": os.environ.get("AI_ASK_ENABLED", "0"),
+        "category": "AI",
+        "is_encrypted": False,
+    },
     # Deprecated, use LLM_MODEL
     {
         "key": "GPT_ENGINE",

@@ -9,11 +9,12 @@ import { observer } from "mobx-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { FileText } from "lucide-react";
+import { FileText, Sparkles } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { cn } from "@plane/utils";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { useInstance } from "@/hooks/store/use-instance";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import { TopNavPowerK } from "@/components/navigation";
@@ -45,7 +46,9 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
   const showLabel = preferences.displayMode === "icon_with_label";
 
   // Create button (same rules as the sidebar "New work item" button)
-  const { toggleCreateIssueModal } = useCommandPalette();
+  // Ask GMC Jira button (Admin/Member only, and only when turned on in God Mode)
+  const { toggleCreateIssueModal, toggleAskGmcJiraModal } = useCommandPalette();
+  const { config } = useInstance();
   const { joinedProjectIds, getPartialProjectById } = useProject();
   const { allowPermissions } = useUserPermissions();
   const project = projectId ? getPartialProjectById(projectId) : undefined;
@@ -62,6 +65,10 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
   );
   const canCreateIssue =
     joinedProjectIds.length > 0 &&
+    allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
+  const canUseAskGmcJira =
+    Boolean(config?.is_ai_ask_enabled) &&
+    Boolean(config?.has_llm_configured) &&
     allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
 
   // Fetch notification count
@@ -98,6 +105,20 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         </div>
         {/* Power K Search + Jira-style Create button */}
         <div className="flex shrink-0 items-center gap-2">
+          {canUseAskGmcJira && (
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => toggleAskGmcJiraModal(true)}
+              aria-label="Ask GMC Jira"
+              title="Ask GMC Jira"
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="size-4" />
+                <span className="hidden md:inline">Ask GMC Jira</span>
+              </span>
+            </Button>
+          )}
           <TopNavPowerK />
           <Button
             variant="primary"
