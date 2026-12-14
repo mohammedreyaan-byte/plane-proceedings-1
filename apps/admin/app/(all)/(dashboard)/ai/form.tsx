@@ -114,7 +114,7 @@ export function InstanceAIForm({ config }: IInstanceAIForm) {
         <div>
           <div className="pb-1 text-18 font-medium text-primary">AI provider</div>
           <div className="text-13 font-regular text-tertiary">
-            Choose which provider powers AI features across this Plane instance. Configuration is managed only here in
+            Choose which provider powers AI features across this GMC Jira instance. Configuration is managed only here in
             God Mode.
           </div>
         </div>

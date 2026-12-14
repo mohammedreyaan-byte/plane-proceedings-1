@@ -35,7 +35,7 @@ services:
         VITE_WEB_BASE_URL: http://localhost:6789
         VITE_WEB_BASE_PATH: ""
         VITE_WEBSITE_URL: https://plane.so
-        VITE_SUPPORT_EMAIL: support@plane.so
+        VITE_SUPPORT_EMAIL: support@greenmenconsulting.com
     restart: always
     depends_on:
       - api

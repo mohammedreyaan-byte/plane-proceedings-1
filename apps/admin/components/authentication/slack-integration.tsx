@@ -81,7 +81,7 @@ function DisconnectSlackModal(props: DisconnectModalProps) {
                   </Dialog.Title>
                   <div className="mt-2">
                     <p className="text-13 text-tertiary">
-                      Plane will revoke the Slack authorization and remove the stored tokens from this instance. You can
+                      GMC Jira will revoke the Slack authorization and remove the stored tokens from this instance. You can
                       reconnect at any time.
                     </p>
                   </div>
@@ -276,7 +276,7 @@ export function SlackIntegration() {
       <div className="space-y-1">
         <div className="text-lg font-medium">Integrations</div>
         <p className="text-11 leading-5 text-tertiary">
-          Connect Plane to the tools your team already uses. Credentials are stored securely on the server.
+          Connect GMC Jira to the tools your team already uses. Credentials are stored securely on the server.
         </p>
       </div>
 
@@ -305,7 +305,7 @@ export function SlackIntegration() {
             </div>
 
             <p className="max-w-2xl text-11 leading-5 text-tertiary">
-              Authorize a Slack workspace to send Plane notifications into Slack. Tokens are exchanged by the backend
+              Authorize a Slack workspace to send GMC Jira notifications into Slack. Tokens are exchanged by the backend
               and never exposed to the browser.
             </p>
 
