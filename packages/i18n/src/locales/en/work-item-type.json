@@ -367,7 +367,7 @@
         },
         "confirmation": {
           "title": "Once enabled, Issue Types can't be disabled.",
-          "description": "GMC's Issue will become the default issue type for this project and will show up with its icon and background in this project.",
+          "description": "GMC Jira's Issue will become the default issue type for this project and will show up with its icon and background in this project.",
           "button": {
             "default": "Enable",
             "loading": "Setting up"

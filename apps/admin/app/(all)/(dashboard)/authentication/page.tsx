@@ -175,6 +175,6 @@ const InstanceAuthenticationPage = observer(function InstanceAuthenticationPage(
   );
 });
 
-export const meta: Route.MetaFunction = () => [{ title: "Authentication Settings - GMC Web" }];
+export const meta: Route.MetaFunction = () => [{ title: "Authentication Settings - GMC Jira" }];
 
 export default InstanceAuthenticationPage;

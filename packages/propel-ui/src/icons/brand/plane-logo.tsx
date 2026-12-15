@@ -10,5 +10,5 @@ import type { ISvgIcons } from "../type";
 
 /** GMC "G" mark (replaces the upstream Plane logo; kept under the same export name for compatibility). */
 export function PlaneLogo({ height, width, className }: ISvgIcons) {
-  return <img src="/gmc/gmc-icon.png" alt="GMC" height={height} width={width} className={className} />;
+  return <img src="/gmc/gmc-icon.png" alt="GMC Jira" height={height} width={width} className={className} />;
 }

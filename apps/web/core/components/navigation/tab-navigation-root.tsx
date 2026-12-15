@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams, useLocation, Link, useNavigate } from "react-router";
 import { EUserPermissionsLevel, EUserPermissions } from "@plane/constants";
@@ -17,7 +17,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import { LeaveProjectModal } from "../project/leave-project-modal";
-import { CreateIssuesFromDocxModal } from "../issues/create-from-docx/modal";
 import { PublishProjectModal } from "../project/publish-project/modal";
 import { ProjectActionsMenu } from "./project-actions-menu";
 import { ProjectHeader } from "./project-header";
@@ -52,7 +51,6 @@ type TTabNavigationRootProps = {
 
 export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTabNavigationRootProps) {
   const { workspaceSlug, projectId } = props;
-  const [isDocxImportOpen, setIsDocxImportOpen] = useState(false);
   const { workItem: workItemIdentifierFromRoute } = useParams();
   const location = useLocation();
   const pathname = location.pathname;
@@ -182,14 +180,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
         isOpen={leaveProjectModalOpen}
         onClose={() => handleLeaveProjectModal(false)}
       />
-      <CreateIssuesFromDocxModal
-        isOpen={isDocxImportOpen}
-        onClose={() => setIsDocxImportOpen(false)}
-        workspaceSlug={workspaceSlug}
-        projectId={projectId}
-        projectName={project.name}
-      />
-
       {/* container for the tab navigation */}
       <div className="flex size-full items-center gap-3 overflow-hidden">
         <div className="flex shrink-0 items-center gap-2">
@@ -203,7 +193,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
               onCopyText={handleCopyText}
               onLeaveProject={handleLeaveProject}
               onPublishModal={() => handlePublishModal(true)}
-              onCreateIssuesFromDocx={() => setIsDocxImportOpen(true)}
             />
           </div>
         </div>

@@ -16,7 +16,7 @@ export function PageHead(props: PageHeadTitleProps) {
 
   useEffect(() => {
     if (title) {
-      document.title = title ?? "GMC | Project Management";
+      document.title = title ?? "GMC Jira";
     }
   }, [title]);
 

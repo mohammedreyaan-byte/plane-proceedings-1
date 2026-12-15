@@ -95,6 +95,22 @@ export class AIService extends APIService {
       });
   }
 
+  async createIssueDraftsFromText(
+    workspaceSlug: string,
+    projectId: string,
+    text: string,
+    instructions = ""
+  ): Promise<TDocxIssueDraftsResponse> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/ai-issue-drafts-from-text/`, {
+      text,
+      instructions: instructions.trim(),
+    })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
   async askIssues(workspaceSlug: string, question: string): Promise<TAskIssuesResponse> {
     return this.post(`/api/workspaces/${workspaceSlug}/ai-ask-issues/`, { question })
       .then((response) => response?.data)

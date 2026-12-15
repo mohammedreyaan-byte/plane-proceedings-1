@@ -19,8 +19,8 @@ import { usePublish, usePublishList } from "@/hooks/store/publish";
 import { useIssueFilter } from "@/hooks/store/use-issue-filter";
 import type { Route } from "./+types/layout";
 
-const DEFAULT_TITLE = "GMC";
-const DEFAULT_DESCRIPTION = "Made with GMC, a work management platform with publishing capabilities.";
+const DEFAULT_TITLE = "GMC Jira";
+const DEFAULT_DESCRIPTION = "Made with GMC Jira, a work management platform with publishing capabilities.";
 
 interface IssueMetadata {
   name?: string;

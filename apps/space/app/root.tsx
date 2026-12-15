@@ -24,8 +24,8 @@ import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wgh
 import "@fontsource/material-symbols-rounded";
 import "@fontsource/ibm-plex-mono";
 
-const APP_TITLE = "GMC Publish | Make your GMC boards public with one-click";
-const APP_DESCRIPTION = "GMC Publish is a customer feedback management tool";
+const APP_TITLE = "GMC Jira Publish";
+const APP_DESCRIPTION = "GMC Jira Publish is a customer feedback management tool";
 
 export const links: Route.LinksFunction = () => [
   { rel: "apple-touch-icon", sizes: "180x180", href: appleTouchIcon },

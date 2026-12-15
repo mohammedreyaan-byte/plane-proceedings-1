@@ -1,7 +1,7 @@
 {
-  "name": "GMC God Mode",
-  "short_name": "GMC God Mode",
-  "description": "GMC helps you plan your issues, cycles, and product modules.",
+  "name": "GMC Jira God Mode",
+  "short_name": "GMC Jira God Mode",
+  "description": "GMC Jira helps you plan your work items, cycles, and product modules.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f9fafb",

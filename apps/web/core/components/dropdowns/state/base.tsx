@@ -13,7 +13,6 @@ import { Combobox } from "@headlessui/react";
 import { useTranslation } from "@plane/i18n";
 import { SearchIcon, StateGroupIcon, ChevronDownIcon } from "@plane/propel/icons";
 import type { IState } from "@plane/types";
-import type { TAllowedTransition } from "@/services/work-item-types.service";
 import { ComboDropDown, Spinner } from "@plane/ui";
 import { cn } from "@plane/utils";
 // components
@@ -27,9 +26,7 @@ import { StateOption } from "@/components/workflow";
 
 export type TWorkItemStateDropdownBaseProps = TDropdownProps & {
   alwaysAllowStateChange?: boolean;
-  /** Moves the current user may make on this work item; null/undefined means no workflow restriction. */
-  allowedTransitions?: TAllowedTransition[] | null;
-  /** Work item this dropdown edits. Needed to apply workflow rules. */
+  /** Work item this dropdown edits. */
   issueId?: string;
   button?: ReactNode;
   dropdownArrow?: boolean;
@@ -87,12 +84,9 @@ export const WorkItemStateDropdownBase = observer(function WorkItemStateDropdown
   const [isOpen, setIsOpen] = useState(false);
   // store hooks
   const { t } = useTranslation();
-  const allowedStateIds = props.allowedTransitions ? new Set(props.allowedTransitions.map((tr) => tr.to_state_id)) : null;
   const statesList = stateIds
     .map((stateId) => getStateById(stateId))
-    .filter((state) => !!state)
-    // Workflow rules: show the current state and the states this user may move to.
-    .filter((state) => !allowedStateIds || state.id === value || allowedStateIds.has(state.id));
+    .filter((state) => !!state);
   const defaultState = statesList?.find((state) => state?.default);
   const stateValue = value ? value : showDefaultState ? defaultState?.id : undefined;
   // popper-js init

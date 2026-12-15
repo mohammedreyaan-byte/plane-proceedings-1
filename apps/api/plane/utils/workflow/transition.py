@@ -132,6 +132,27 @@ def get_allowed_transitions(issue, user):
 
     role_key = _role_key(user, issue)
     allowed, denied = [], []
+
+    # Recovery path, same rule as validate_transition(): a work item whose state is not
+    # part of its workflow can only move back to the workflow's initial state.
+    workflow_state_ids = set(WorkflowState.objects.filter(workflow=workflow).values_list("state_id", flat=True))
+    if issue.state_id not in workflow_state_ids:
+        initial = WorkflowState.objects.filter(workflow=workflow, is_initial=True).select_related("state").first()
+        if initial is not None:
+            allowed.append(
+                {
+                    "transition_id": initial.id,
+                    "to_state_id": initial.state_id,
+                    "to_state_name": initial.state.name,
+                    "to_state_group": initial.state.group,
+                    "requires_comment": False,
+                    "required_fields": [],
+                    "allowed": True,
+                    "reason": None,
+                }
+            )
+        return {"workflow": workflow, "allowed": allowed, "denied": denied}
+
     for transition in _transitions_from(workflow, issue.state_id):
         ok, reason, _ = _evaluate(transition, role_key, user, issue)
         entry = {

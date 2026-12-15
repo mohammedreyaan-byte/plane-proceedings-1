@@ -23,7 +23,6 @@ type Props = {
   onCopyText: () => void;
   onLeaveProject: () => void;
   onPublishModal: () => void;
-  onCreateIssuesFromDocx: () => void;
 };
 
 export function ProjectActionsMenu({
@@ -34,7 +33,6 @@ export function ProjectActionsMenu({
   onCopyText,
   onLeaveProject,
   onPublishModal,
-  onCreateIssuesFromDocx,
 }: Props) {
   // states
   const [isMenuActive, setIsMenuActive] = useState(false);
@@ -82,10 +80,14 @@ export function ProjectActionsMenu({
         </span>
       </CustomMenu.MenuItem>
       {isAuthorized && (
-        <CustomMenu.MenuItem onClick={onCreateIssuesFromDocx}>
+        <CustomMenu.MenuItem
+          onClick={() => {
+            navigate(`/${workspaceSlug}/ai/?feature=docx&project=${project?.id}`);
+          }}
+        >
           <span className="flex items-center justify-start gap-2">
             <FileText className="h-3.5 w-3.5 stroke-[1.5]" />
-            <span>Create issues from DOCX</span>
+            <span>From DOCX</span>
           </span>
         </CustomMenu.MenuItem>
       )}

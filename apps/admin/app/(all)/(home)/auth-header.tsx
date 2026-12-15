@@ -10,7 +10,7 @@ export function AuthHeader() {
   return (
     <div className="sticky top-0 flex w-full flex-shrink-0 items-center justify-between gap-6">
       <Link href="/">
-        <img src={`${import.meta.env.BASE_URL}gmc/gmc-logo.png`} alt="GMC" className="h-6 w-auto" />
+        <img src={`${import.meta.env.BASE_URL}gmc/gmc-logo.png`} alt="GMC Jira" className="h-6 w-auto" />
       </Link>
     </div>
   );

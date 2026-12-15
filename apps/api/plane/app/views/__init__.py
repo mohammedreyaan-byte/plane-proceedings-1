@@ -188,10 +188,9 @@ from .search.issue import IssueSearchEndpoint
 
 from .external.base import (
     GPTIntegrationEndpoint,
-    UnsplashEndpoint,
     WorkspaceGPTIntegrationEndpoint,
 )
-from .external.docx_issue_drafts import ProjectDocxIssueDraftsEndpoint
+from .external.docx_issue_drafts import ProjectDocxIssueDraftsEndpoint, ProjectTextIssueDraftsEndpoint
 from .external.ai_ask_issues import WorkspaceAIAskIssuesEndpoint
 from .estimate.base import (
     ProjectEstimatePointEndpoint,

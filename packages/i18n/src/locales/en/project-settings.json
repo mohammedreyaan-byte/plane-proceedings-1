@@ -182,18 +182,18 @@
       "description": "Configure automated actions to streamline your project management workflow and reduce manual tasks.",
       "auto-archive": {
         "title": "Auto-archive closed issues",
-        "description": "GMC will auto archive issues that have been completed or canceled.",
+        "description": "GMC Jira will auto archive issues that have been completed or canceled.",
         "duration": "Auto-archive issues that are closed for"
       },
       "auto-close": {
         "title": "Auto-close issues",
-        "description": "GMC will automatically close issues that haven't been completed or canceled.",
+        "description": "GMC Jira will automatically close issues that haven't been completed or canceled.",
         "duration": "Auto-close issues that are inactive for",
         "auto_close_status": "Auto-close status"
       },
       "auto-remind": {
         "title": "Auto-reminders",
-        "description": "GMC will automatically send reminders via email and in-app notifications to keep your team on track with deadlines.",
+        "description": "GMC Jira will automatically send reminders via email and in-app notifications to keep your team on track with deadlines.",
         "duration": "Send reminder before"
       }
     },
@@ -371,7 +371,7 @@
         },
         "email": {
           "title": "Email",
-          "description": "Collect new issues from anyone who sends an email to a GMC email address.",
+          "description": "Collect new issues from anyone who sends an email to a GMC Jira email address.",
           "fieldName": "Email ID"
         },
         "form": {

@@ -198,3 +198,10 @@
     0 0 4px --alpha(var(--background-color-accent-primary) / 40%) !important;
   will-change: transform, opacity;
 }
+
+/* Remove rounded corners across the application */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}

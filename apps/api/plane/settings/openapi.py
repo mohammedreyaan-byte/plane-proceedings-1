@@ -12,16 +12,15 @@ SPECTACULAR_SETTINGS = {
     # ========================================================================
     # Basic API Information
     # ========================================================================
-    "TITLE": "The Plane REST API",
+    "TITLE": "The GMC Jira REST API",
     "DESCRIPTION": (
-        "The Plane REST API\n\n"
-        "Visit our quick start guide and full API documentation at "
-        "[developers.plane.so](https://developers.plane.so/api-reference/introduction)."
+        "The GMC Jira REST API\n\n"
+        "Use the GMC Jira workspace API to manage work items, projects, cycles, and more."
     ),
     "CONTACT": {
-        "name": "Plane",
-        "url": "https://plane.so",
-        "email": "support@plane.so",
+        "name": "GMC Jira",
+        "url": "",
+        "email": "",
     },
     "VERSION": "0.0.1",
     "LICENSE": {

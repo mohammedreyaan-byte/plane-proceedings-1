@@ -207,20 +207,20 @@ export const TopNavPowerK = observer(() => {
   );
 
   return (
-    <div ref={containerRef} className="relative">
-      <div
-        className={cn("relative z-30 flex w-[364px] items-center transition-all duration-300 ease-in-out", {
-          "w-[554px]": isOpen,
-        })}
-      >
+    <div ref={containerRef} className="relative min-w-0 flex-1">
+      <div className="relative z-30 flex w-full min-w-0 items-center">
         <div
           className={cn(
             "flex h-7 w-full items-center rounded-lg border border-subtle-1 bg-layer-2 p-2 transition-colors duration-200",
             {
-              "bg-layer-1": isOpen,
+              "border-accent-primary bg-layer-1": isOpen,
             }
           )}
-          onClick={() => inputRef.current?.focus()}
+          onClick={() => {
+            handleMouseDown();
+            openPanel();
+            inputRef.current?.focus();
+          }}
           role="button"
         >
           <SearchIcon className="mr-2 size-3.5 shrink-0 text-placeholder" />
@@ -247,10 +247,10 @@ export const TopNavPowerK = observer(() => {
       </div>
       <div
         className={cn(
-          "shadow-lg absolute -top-[6px] left-1/2 z-20 flex -translate-x-1/2 flex-col overflow-hidden rounded-md border border-subtle bg-surface-1 px-0 pt-10 transition-all duration-300 ease-in-out",
+          "fixed top-12 right-3 left-3 z-50 w-auto max-w-none flex-col overflow-hidden rounded-lg border border-subtle bg-surface-1 shadow-raised-200 sm:absolute sm:top-[calc(100%+8px)] sm:right-auto sm:left-1/2 sm:z-40 sm:w-[574px] sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2",
           {
-            "max-h-[80vh] w-[574px] opacity-100": isOpen,
-            "h-0 w-0 opacity-0": !isOpen,
+            "flex max-h-[75vh]": isOpen,
+            "hidden": !isOpen,
           }
         )}
       >
@@ -269,7 +269,7 @@ export const TopNavPowerK = observer(() => {
                      but we might need the context indicator if we want that feature.
                      For now, let's just render the list. */}
 
-            <Command.List className="vertical-scrollbar scrollbar-sm max-h-[60vh] overflow-y-auto px-2 pb-4 outline-none">
+            <Command.List className="vertical-scrollbar scrollbar-sm max-h-[min(60vh,460px)] overflow-y-auto px-2 pb-4 outline-none">
               <ProjectsAppPowerKCommandsList
                 activePage={activePage}
                 context={context}

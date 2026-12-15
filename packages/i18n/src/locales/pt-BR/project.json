@@ -195,8 +195,8 @@
         "primary_button": {
           "text": "Crie seu primeiro item de trabalho",
           "comic": {
-            "title": "Os itens de trabalho são blocos de construção no GMC.",
-            "description": "Redesenhar a interface do usuário do GMC, reformular a marca da empresa ou lançar o novo sistema de injeção de combustível são exemplos de itens de trabalho que provavelmente têm subitens de trabalho."
+            "title": "Os itens de trabalho são blocos de construção no GMC Jira.",
+            "description": "Redesenhar a interface do usuário do GMC Jira, reformular a marca da empresa ou lançar o novo sistema de injeção de combustível são exemplos de itens de trabalho que provavelmente têm subitens de trabalho."
           }
         }
       },
@@ -271,8 +271,8 @@
   "project_page": {
     "empty_state": {
       "general": {
-        "title": "Escreva uma nota, um documento ou uma base de conhecimento completa. Peça a Galileo, o assistente de IA do GMC, para ajudá-lo a começar",
-        "description": "As páginas são espaço para registrar pensamentos no GMC. Anote notas de reunião, formate-as facilmente, incorpore itens de trabalho, organize-os usando uma biblioteca de componentes e mantenha-os todos no contexto do seu projeto. Para facilitar qualquer documento, invoque Galileo, a IA do GMC, com um atalho ou o clique de um botão.",
+        "title": "Escreva uma nota, um documento ou uma base de conhecimento completa. Peça a Galileo, o assistente de IA do GMC Jira, para ajudá-lo a começar",
+        "description": "As páginas são espaço para registrar pensamentos no GMC Jira. Anote notas de reunião, formate-as facilmente, incorpore itens de trabalho, organize-os usando uma biblioteca de componentes e mantenha-os todos no contexto do seu projeto. Para facilitar qualquer documento, invoque Galileo, a IA do GMC Jira, com um atalho ou o clique de um botão.",
         "primary_button": {
           "text": "Crie sua primeira página"
         }

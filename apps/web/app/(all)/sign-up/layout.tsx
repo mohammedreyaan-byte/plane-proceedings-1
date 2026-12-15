@@ -8,7 +8,7 @@ import { Outlet } from "react-router";
 import type { Route } from "./+types/layout";
 
 export const meta: Route.MetaFunction = () => [
-  { title: "Sign up - GMC" },
+  { title: "Sign up - GMC Jira" },
   { name: "robots", content: "index, nofollow" },
 ];
 

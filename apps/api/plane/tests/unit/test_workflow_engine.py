@@ -22,7 +22,7 @@ from plane.tests.workflow_helpers import (
 )
 from plane.utils.workflow.seeds import WORKFLOW_SEEDS
 from plane.utils.workflow.service import seed_project_workflows
-from plane.utils.workflow.transition import WorkflowError, validate_transition
+from plane.utils.workflow.transition import WorkflowError, get_allowed_transitions, validate_transition
 
 pytestmark = pytest.mark.unit
 
@@ -222,6 +222,39 @@ def test_item_in_a_state_outside_its_workflow_can_only_return_to_the_start(proje
     issue = make_issue(project, "bug", "Todo")  # "Todo" is not a Bug workflow state
     assert _try(issue, state_of(project, "New"), member) == "allowed"
     assert _try(issue, state_of(project, "Closed"), member) == "state_not_in_workflow"
+
+
+@pytest.mark.django_db
+def test_allowed_transitions_offer_the_start_state_for_item_outside_its_workflow(project, workspace):
+    member = make_user(workspace, project, MEMBER)
+    issue = make_issue(project, "bug", "Todo")  # "Todo" is not a Bug workflow state
+    result = get_allowed_transitions(issue, member)
+    assert result["workflow"] is not None
+    assert [t["to_state_name"] for t in result["allowed"]] == ["New"]
+
+    # Items inside their workflow keep their normal moves.
+    bug = make_issue(project, "bug", "New")
+    names = {t["to_state_name"] for t in get_allowed_transitions(bug, member)["allowed"]}
+    assert names == {"In Progress", "Rejected"}
+
+
+@pytest.mark.django_db
+def test_repair_migration_moves_stray_items_and_fixes_state_groups(project, workspace):
+    import importlib
+
+    from django.apps import apps as real_apps
+
+    bug = make_issue(project, "bug", "Todo")
+    State.objects.filter(project=project, name="Backlog").update(group="triaged")
+    State.objects.filter(project=project, name="Todo").update(group="started")
+
+    migration = importlib.import_module("plane.db.migrations.0134_repair_workflow_state_data")
+    migration.repair_workflow_state_data(real_apps, None)
+
+    bug.refresh_from_db()
+    assert bug.state.name == "New"
+    assert State.objects.get(project=project, name="Backlog").group == "backlog"
+    assert State.objects.get(project=project, name="Todo").group == "unstarted"
 
 
 @pytest.mark.django_db

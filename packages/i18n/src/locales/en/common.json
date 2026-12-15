@@ -822,7 +822,7 @@
     "edited_by": "Edited by"
   },
   "self_hosted_maintenance_message": {
-    "plane_didnt_start_up_this_could_be_because_one_or_more_plane_services_failed_to_start": "GMC didn't start up. This could be because one or more GMC services failed to start.",
+    "plane_didnt_start_up_this_could_be_because_one_or_more_plane_services_failed_to_start": "GMC Jira didn't start up. This could be because one or more GMC Jira services failed to start.",
     "choose_view_logs_from_setup_sh_and_docker_logs_to_be_sure": "Choose View Logs from setup.sh and Docker logs to be sure."
   },
   "customize_navigation": "Customize navigation",
@@ -834,7 +834,7 @@
   "pin": "Pin",
   "unpin": "Unpin",
   "workspace_dashboards": "Dashboards",
-  "pi_chat": "GMC AI",
+  "pi_chat": "GMC Jira AI",
   "in_app": "In-app",
   "forms": "Forms",
   "milestones": "Milestones",

@@ -77,8 +77,10 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     // Sort personal items by sort_order
     personalItems.sort((a, b) => a.sort_order - b.sort_order);
 
-    // Merge static items with sorted personal items
-    return [...items, ...personalItems];
+    const aiItem = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["ai"];
+
+    // Merge static items (Home, AI) with sorted personal items
+    return [...items, ...(aiItem ? [aiItem] : []), ...personalItems];
   }, [personalPreferences]);
 
   const sortedNavigationItems = useMemo(

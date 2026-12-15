@@ -5,6 +5,7 @@
  */
 
 import { useCallback } from "react";
+import { useNavigate, useParams } from "react-router";
 import { PanelLeft, Sparkles } from "lucide-react";
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, SearchIcon } from "@plane/propel/icons";
@@ -14,7 +15,6 @@ import { copyTextToClipboard } from "@plane/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
-import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useInstance } from "@/hooks/store/use-instance";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { usePowerK } from "@/hooks/store/use-power-k";
@@ -23,7 +23,8 @@ export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
   // store hooks
   const { toggleSidebar } = useAppTheme();
   const { config } = useInstance();
-  const { toggleAskGmcJiraModal } = useCommandPalette();
+  const navigate = useNavigate();
+  const { workspaceSlug } = useParams();
   const { topNavInputRef, topNavSearchInputRef } = usePowerK();
   // translation
   const { t } = useTranslation();
@@ -101,7 +102,7 @@ export const usePowerKMiscellaneousCommands = (): TPowerKCommandConfig[] => {
             i18n_title: "power_k.miscellaneous_actions.ask_gmc_jira",
             icon: Sparkles,
             keywords: ["ask", "gmc jira", "ai", "question", "work items", "issues"],
-            action: () => toggleAskGmcJiraModal(true),
+            action: () => navigate(`/${workspaceSlug}/ai/?feature=ask`),
             isEnabled: () => true,
             isVisible: () => true,
             closeOnSelect: true,

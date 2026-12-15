@@ -31,7 +31,6 @@ import { DEFAULT_TAB_KEY, getTabUrl } from "@/components/navigation/tab-navigati
 import { useTabPreferences } from "@/components/navigation/use-tab-preferences";
 import { LeaveProjectModal } from "@/components/project/leave-project-modal";
 import { PublishProjectModal } from "@/components/project/publish-project/modal";
-import { CreateIssuesFromDocxModal } from "@/components/issues/create-from-docx/modal";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
@@ -82,7 +81,6 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
   // states
   const [leaveProjectModalOpen, setLeaveProjectModal] = useState(false);
   const [publishModalOpen, setPublishModal] = useState(false);
-  const [isDocxImportOpen, setIsDocxImportOpen] = useState(false);
   const [isMenuActive, setIsMenuActive] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const isProjectListOpen = getIsProjectListOpen(projectId);
@@ -283,15 +281,6 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
     <>
       <PublishProjectModal isOpen={publishModalOpen} projectId={projectId} onClose={() => setPublishModal(false)} />
       <LeaveProjectModal project={project} isOpen={leaveProjectModalOpen} onClose={() => setLeaveProjectModal(false)} />
-      {project && isDocxImportOpen && (
-        <CreateIssuesFromDocxModal
-          isOpen={true}
-          onClose={() => setIsDocxImportOpen(false)}
-          workspaceSlug={workspaceSlug.toString()}
-          projectId={project.id}
-          projectName={project.name}
-        />
-      )}
       <Disclosure key={`${project.id}_${URLProjectId}`} defaultOpen={isProjectListOpen} as="div">
         <div
           id={`sidebar-${projectId}-${projectListType}`}
@@ -422,10 +411,14 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
                     </span>
                   </CustomMenu.MenuItem>
                   {isAuthorized && (
-                    <CustomMenu.MenuItem onClick={() => setIsDocxImportOpen(true)}>
+                    <CustomMenu.MenuItem
+                      onClick={() => {
+                        router.push(`/${workspaceSlug}/ai/?feature=docx&project=${project?.id}`);
+                      }}
+                    >
                       <span className="flex items-center justify-start gap-2">
                         <FileText className="h-3.5 w-3.5 stroke-[1.5]" />
-                        <span>Create issues from DOCX</span>
+                        <span>From DOCX</span>
                       </span>
                     </CustomMenu.MenuItem>
                   )}

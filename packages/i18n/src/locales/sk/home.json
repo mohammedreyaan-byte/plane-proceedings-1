@@ -5,7 +5,7 @@
       "not_right_now": "Teraz nie",
       "create_project": {
         "title": "Vytvoriť projekt",
-        "description": "Väčšina vecí začína projektom v GMC.",
+        "description": "Väčšina vecí začína projektom v GMC Jira.",
         "cta": "Začať"
       },
       "invite_team": {
@@ -19,7 +19,7 @@
         "cta": "Konfigurovať tento priestor"
       },
       "personalize_account": {
-        "title": "Prispôsobte si GMC.",
+        "title": "Prispôsobte si GMC Jira.",
         "description": "Vyberte si obrázok, farby a ďalšie.",
         "cta": "Prispôsobiť teraz"
       },
@@ -53,7 +53,7 @@
       }
     },
     "new_at_plane": {
-      "title": "Novinky v GMC"
+      "title": "Novinky v GMC Jira"
     },
     "quick_tutorial": {
       "title": "Rýchly tutoriál"

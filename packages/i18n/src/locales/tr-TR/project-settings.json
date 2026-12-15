@@ -182,18 +182,18 @@
       "description": "Proje yönetimi iş akışınızı kolaylaştırmak ve manuel görevleri azaltmak için otomatik eylemleri yapılandırın.",
       "auto-archive": {
         "title": "Tamamlanan iş öğelerini otomatik arşivle",
-        "description": "GMC, tamamlanan veya iptal edilen iş öğelerini otomatik arşivleyecek.",
+        "description": "GMC Jira, tamamlanan veya iptal edilen iş öğelerini otomatik arşivleyecek.",
         "duration": "Şu süre kapalı kalan iş öğelerini otomatik arşivle"
       },
       "auto-close": {
         "title": "İş öğelerini otomatik kapat",
-        "description": "GMC, tamamlanmamış veya iptal edilmemiş iş öğelerini otomatik kapatacak.",
+        "description": "GMC Jira, tamamlanmamış veya iptal edilmemiş iş öğelerini otomatik kapatacak.",
         "duration": "Şu süre etkin olmayan iş öğelerini otomatik kapat",
         "auto_close_status": "Otomatik kapatma durumu"
       },
       "auto-remind": {
         "title": "Otomatik hatırlatmalar",
-        "description": "GMC, e-posta ve uygulama bildirimleri aracılığıyla otomatik olarak takımınızı zamanlama yolunda tutacaktır.",
+        "description": "GMC Jira, e-posta ve uygulama bildirimleri aracılığıyla otomatik olarak takımınızı zamanlama yolunda tutacaktır.",
         "duration": "Hatırlatma gönderimi öncesi"
       }
     },
@@ -371,7 +371,7 @@
         },
         "email": {
           "title": "E-posta",
-          "description": "GMC e-posta adresine e-posta gönderen herkesten yeni iş öğeleri toplayın.",
+          "description": "GMC Jira e-posta adresine e-posta gönderen herkesten yeni iş öğeleri toplayın.",
           "fieldName": "E-posta ID"
         },
         "form": {

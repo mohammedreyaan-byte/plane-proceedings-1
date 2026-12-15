@@ -3,7 +3,7 @@
     "label": "Pengaturan ruang kerja",
     "page_label": "{workspace} - Pengaturan Umum",
     "key_created": "Kunci dibuat",
-    "copy_key": "Salin dan simpan kunci rahasia ini di Halaman GMC. Anda tidak dapat melihat kunci ini setelah Anda menekan Tutup. File CSV yang berisi kunci telah diunduh.",
+    "copy_key": "Salin dan simpan kunci rahasia ini di Halaman GMC Jira. Anda tidak dapat melihat kunci ini setelah Anda menekan Tutup. File CSV yang berisi kunci telah diunduh.",
     "token_copied": "Token disalin ke clipboard.",
     "settings": {
       "general": {
@@ -161,7 +161,7 @@
         "generating": "Menghasilkan",
         "delete": {
           "title": "Hapus token API",
-          "description": "Setiap aplikasi yang menggunakan token ini tidak akan memiliki akses ke data GMC. Tindakan ini tidak dapat dibatalkan.",
+          "description": "Setiap aplikasi yang menggunakan token ini tidak akan memiliki akses ke data GMC Jira. Tindakan ini tidak dapat dibatalkan.",
           "success": {
             "title": "Sukses!",
             "message": "Token API telah berhasil dihapus"
@@ -176,7 +176,7 @@
         "title": "Integrasi",
         "heading": "Integrasi",
         "description": "Hubungkan dengan alat dan layanan populer untuk menyinkronkan pekerjaan Anda di seluruh ekosistem alur kerja Anda.",
-        "page_title": "Gunakan data GMC Anda di aplikasi yang tersedia atau aplikasi Anda sendiri.",
+        "page_title": "Gunakan data GMC Jira Anda di aplikasi yang tersedia atau aplikasi Anda sendiri.",
         "page_description": "Lihat semua integrasi yang digunakan oleh workspace ini atau oleh Anda."
       },
       "imports": {
@@ -258,7 +258,7 @@
       "project_states": {
         "title": "Status proyek",
         "heading": "Lihat ikhtisar kemajuan untuk semua proyek.",
-        "description": "Status Proyek adalah fitur khusus GMC untuk melacak kemajuan semua proyek Anda berdasarkan properti proyek apa pun.",
+        "description": "Status Proyek adalah fitur khusus GMC Jira untuk melacak kemajuan semua proyek Anda berdasarkan properti proyek apa pun.",
         "go_to_settings": "Pergi ke pengaturan"
       },
       "projects": {
@@ -303,14 +303,14 @@
         "install": "Pasang",
         "installed": "Terpasang",
         "configure": "Konfigurasi",
-        "app_available": "Anda telah membuat aplikasi ini tersedia untuk digunakan dengan workspace GMC",
+        "app_available": "Anda telah membuat aplikasi ini tersedia untuk digunakan dengan workspace GMC Jira",
         "app_credentials_regenrated": {
           "title": "Kredensial aplikasi berhasil digenerasi ulang",
           "description": "Ganti client secret di semua tempat yang digunakan. Secret sebelumnya sudah tidak berlaku."
         },
         "app_created": {
           "title": "Aplikasi berhasil dibuat",
-          "description": "Gunakan kredensial untuk menginstal aplikasi di ruang kerja GMC"
+          "description": "Gunakan kredensial untuk menginstal aplikasi di ruang kerja GMC Jira"
         },
         "installed_apps": "Aplikasi terpasang",
         "all_apps": "Semua aplikasi",
@@ -351,10 +351,10 @@
         },
         "redirect_uris": {
           "label": "URI pengalihan (dipisahkan spasi)",
-          "description": "Pengguna akan diarahkan ke jalur ini setelah mereka masuk dengan GMC.",
+          "description": "Pengguna akan diarahkan ke jalur ini setelah mereka masuk dengan GMC Jira.",
           "placeholder": "https://example.com https://example.com/"
         },
-        "app_available_description": "Hubungkan workspace GMC untuk mulai menggunakannya",
+        "app_available_description": "Hubungkan workspace GMC Jira untuk mulai menggunakannya",
         "client_id_and_secret": "ID klien dan Rahasia",
         "client_id_and_secret_description": "Salin dan simpan kunci rahasia ini di Pages. Anda tidak dapat melihat kunci ini lagi setelah Anda menutupnya.",
         "client_id_and_secret_download": "Anda dapat mengunduh CSV dengan kunci dari sini.",
@@ -403,12 +403,12 @@
         "workspace_permissions": "Izin workspace",
         "workspace_permissions_description": "Izin workspace digunakan untuk memberikan akses ke workspace.",
         "with_the_permissions": "dengan izin",
-        "app_consent_title": "{app} meminta akses ke workspace Anda dan profil GMC.",
+        "app_consent_title": "{app} meminta akses ke workspace Anda dan profil GMC Jira.",
         "choose_workspace_to_connect_app_with": "Pilih workspace untuk menghubungkan aplikasi",
         "app_consent_workspace_permissions_title": "{app} ingin",
         "app_consent_user_permissions_title": "{app} juga dapat meminta izin pengguna untuk sumber daya berikut. Izin ini akan diminta dan diotorisasi hanya oleh pengguna.",
         "app_consent_accept_title": "Dengan menerima, Anda",
-        "app_consent_accept_1": "Berikan akses ke data GMC Anda di mana pun Anda dapat menggunakan aplikasi di dalam atau di luar GMC",
+        "app_consent_accept_1": "Berikan akses ke data GMC Jira Anda di mana pun Anda dapat menggunakan aplikasi di dalam atau di luar GMC Jira",
         "app_consent_accept_2": "Setuju dengan {app}'s Privacy Policy dan Terms Of Use",
         "accepting": "Menerima...",
         "accept": "Menerima",
@@ -450,7 +450,7 @@
         "upload_and_save": "Unggah dan Simpan",
         "app_consent_no_access_title": "Permintaan untuk menginstal",
         "app_consent_no_access_description": "Aplikasi ini hanya dapat diinstal setelah admin workspace menginstalnya. Hubungi admin workspace Anda untuk melanjutkan.",
-        "app_consent_unapproved_title": "Aplikasi ini belum ditinjau atau disetujui oleh GMC.",
+        "app_consent_unapproved_title": "Aplikasi ini belum ditinjau atau disetujui oleh GMC Jira.",
         "app_consent_unapproved_description": "Pastikan Anda memercayai aplikasi ini sebelum menghubungkannya ke ruang kerja Anda.",
         "go_to_app": "Buka aplikasi",
         "enable_app_mentions": "Aktifkan penyebutan aplikasi",
@@ -475,12 +475,12 @@
         }
       },
       "plane-intelligence": {
-        "title": "GMC AI",
-        "heading": "GMC AI",
+        "title": "GMC Jira AI",
+        "heading": "GMC Jira AI",
         "description": "Lihat pekerjaan Anda menjadi lebih cerdas dan lebih cepat dengan AI yang terhubung secara native ke pekerjaan dan basis pengetahuan Anda."
       },
       "runners": {
-        "title": "GMC Runner",
+        "title": "GMC Jira Runner",
         "heading": "Skrip",
         "new_script": "Skrip Baru",
         "description": "Otomatisasi alur kerja Anda dengan skrip kustom dan aturan otomatisasi."
@@ -489,7 +489,7 @@
     "empty_state": {
       "api_tokens": {
         "title": "Belum ada token API yang dibuat",
-        "description": "API GMC dapat digunakan untuk mengintegrasikan data Anda di GMC dengan sistem eksternal mana pun. Buat token untuk memulai."
+        "description": "API GMC Jira dapat digunakan untuk mengintegrasikan data Anda di GMC Jira dengan sistem eksternal mana pun. Buat token untuk memulai."
       },
       "webhooks": {
         "title": "Belum ada webhook yang ditambahkan",

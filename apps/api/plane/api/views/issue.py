@@ -319,9 +319,9 @@ class IssueListCreateAPIEndpoint(BaseAPIView):
             return Response(
                 {
                     "pql": (
-                        "PQL and structured filters are not supported on this Plane edition. "
+                        "PQL and structured filters are not supported in this edition of GMC Jira. "
                         "Remove the pql/filters parameter and filter results client-side, or use "
-                        "a Plane edition that supports work item query filtering."
+                        "a GMC Jira edition that supports work item query filtering."
                     ),
                     "unsupported_parameters": unsupported_filters,
                 },

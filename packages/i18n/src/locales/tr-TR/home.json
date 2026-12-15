@@ -5,7 +5,7 @@
       "not_right_now": "Şimdi değil",
       "create_project": {
         "title": "Proje oluştur",
-        "description": "Çoğu şey GMC'de bir projeyle başlar.",
+        "description": "Çoğu şey GMC Jira'de bir projeyle başlar.",
         "cta": "Başla"
       },
       "invite_team": {
@@ -19,7 +19,7 @@
         "cta": "Yapılandır"
       },
       "personalize_account": {
-        "title": "GMC'yi kendinize özelleştirin.",
+        "title": "GMC Jira'yi kendinize özelleştirin.",
         "description": "Resminizi, renklerinizi ve daha fazlasını seçin.",
         "cta": "Kişiselleştir"
       },
@@ -53,7 +53,7 @@
       }
     },
     "new_at_plane": {
-      "title": "GMC'de Yenilikler"
+      "title": "GMC Jira'de Yenilikler"
     },
     "quick_tutorial": {
       "title": "Hızlı eğitim"

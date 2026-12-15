@@ -115,7 +115,7 @@
     "empty_state": {
       "activity": {
         "title": "No activities yet",
-        "description": "Get started by creating a new issue! Add details and properties to it. Explore more in GMC to see your activity."
+        "description": "Get started by creating a new issue! Add details and properties to it. Explore more in GMC Jira to see your activity."
       },
       "assigned": {
         "title": "No issues are assigned to you",

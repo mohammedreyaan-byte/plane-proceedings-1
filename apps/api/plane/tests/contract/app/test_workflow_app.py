@@ -53,35 +53,27 @@ def transition(client, ws, project, issue, name, **extra):
 
 
 @pytest.mark.django_db
-def test_bug_flows_end_to_end_through_the_issue_endpoint(workspace, project, create_user):
+def test_state_changes_through_the_issue_endpoint_are_free(workspace, project, create_user):
     bug = make_issue(project, "bug", "New")
     dev = client_for(make_user(workspace, project, DEVELOPER))
-    qa = client_for(make_user(workspace, project, QA))
 
-    assert patch_state(dev, workspace, project, bug, "In Progress").status_code == 204
-    assert patch_state(dev, workspace, project, bug, "In Testing").status_code == 204
-    # developer may not mark it tested
-    denied = patch_state(dev, workspace, project, bug, "Tested")
-    assert denied.status_code == 403
-    assert denied.data["error"]["code"] == "transition_forbidden"
-    assert patch_state(qa, workspace, project, bug, "Tested").status_code == 204
-    assert patch_state(qa, workspace, project, bug, "Closed").status_code == 204
+    # Any contributor can move a work item to any project state.
+    assert patch_state(dev, workspace, project, bug, "Closed").status_code == 204
     bug.refresh_from_db()
     assert bug.state.name == "Closed" and bug.completed_at is not None
+    assert patch_state(dev, workspace, project, bug, "In Testing").status_code == 204
 
 
 @pytest.mark.django_db
-def test_transition_not_in_workflow_is_a_400(workspace, project, admin_client):
+def test_issue_endpoint_accepts_moves_that_are_not_workflow_edges(workspace, project, admin_client):
     bug = make_issue(project, "bug", "New")
-    # admin override widens roles, it does not invent edges that are not in the workflow
     response = patch_state(admin_client, workspace, project, bug, "Tested")
-    assert response.status_code == 400
-    assert response.data["error"]["code"] == "transition_not_allowed"
+    assert response.status_code == 204
+    bug.refresh_from_db()
+    assert bug.state.name == "Tested"
     dev = client_for(make_user(workspace, project, DEVELOPER))
     other = make_issue(project, "bug", "New", name="other")
-    refused = patch_state(dev, workspace, project, other, "Closed")
-    assert refused.status_code == 400
-    assert refused.data["error"]["code"] == "transition_not_allowed"
+    assert patch_state(dev, workspace, project, other, "Closed").status_code == 204
 
 
 @pytest.mark.django_db
@@ -141,9 +133,10 @@ def test_comment_required_on_reopen_via_both_endpoints(workspace, project):
 
     refused = transition(qa, workspace, project, bug, "Reopened")
     assert refused.status_code == 400 and refused.data["error"]["code"] == "comment_required"
-    # PATCH has nowhere to carry a comment, so it is refused as well
-    assert patch_state(qa, workspace, project, bug, "Reopened").status_code == 400
     assert transition(qa, workspace, project, bug, "Reopened", comment="Fails again").status_code == 200
+    # Normal form edits do not need a comment.
+    second = make_issue(project, "bug", "Closed", name="second")
+    assert patch_state(qa, workspace, project, second, "Reopened").status_code == 204
 
 
 @pytest.mark.django_db
@@ -179,6 +172,19 @@ def test_allowed_transitions_differ_by_role(workspace, project, admin_client):
     admin = admin_client.get(url)
     assert [d["to_state_name"] for d in admin.data["denied"]] == ["Tested"]
     assert "denied" not in client_for(make_user(workspace, project, DEVELOPER)).get(url).data
+
+
+@pytest.mark.django_db
+def test_allowed_transitions_offer_the_start_state_for_item_outside_its_workflow(workspace, project, admin_client):
+    bug = make_issue(project, "bug", "Todo")  # "Todo" is not a Bug workflow state
+    url = f"{base(workspace, project)}/work-items/{bug.id}/allowed-transitions/"
+    response = admin_client.get(url)
+    assert response.status_code == 200
+    assert response.data["workflow_id"] is not None
+    assert [t["to_state_name"] for t in response.data["transitions"]] == ["New"]
+
+    # The offered start state is a real move the engine accepts.
+    assert transition(admin_client, workspace, project, bug, "New").status_code == 200
 
 
 @pytest.mark.django_db
@@ -253,7 +259,7 @@ def test_health_is_clean_for_seeded_workflows(workspace, project, admin_client):
 
 
 @pytest.mark.django_db
-def test_create_always_starts_in_the_initial_state(workspace, project, admin_client):
+def test_create_keeps_the_chosen_state(workspace, project, admin_client):
     closed = state_of(project, "Closed")
     response = admin_client.post(
         f"{base(workspace, project)}/issues/",
@@ -261,11 +267,11 @@ def test_create_always_starts_in_the_initial_state(workspace, project, admin_cli
         format="json",
     )
     assert response.status_code == 201, response.data
-    assert Issue.objects.get(project=project, name="sneaky").state.name == "New"
+    assert Issue.objects.get(project=project, name="sneaky").state.name == "Closed"
 
 
 @pytest.mark.django_db
-def test_changing_type_moves_the_item_into_the_new_workflow(workspace, project, admin_client):
+def test_changing_type_keeps_the_current_state(workspace, project, admin_client):
     bug = make_issue(project, "bug", "Code Review")
     response = admin_client.patch(
         f"{base(workspace, project)}/issues/{bug.id}/", {"type_id": str(type_of(workspace, "story").id)}, format="json"
@@ -273,10 +279,7 @@ def test_changing_type_moves_the_item_into_the_new_workflow(workspace, project, 
     assert response.status_code == 204, getattr(response, "data", None)
     bug.refresh_from_db()
     assert bug.type.key == "story"
-    from plane.db.models import WorkflowState
-
-    mapped = WorkflowState.objects.filter(workflow__project=project, workflow__issue_type__key="story")
-    assert mapped.filter(state=bug.state).exists() or bug.state.name == "Backlog"
+    assert bug.state.name == "Code Review"
 
 
 @pytest.mark.django_db
@@ -298,34 +301,35 @@ def bulk_url(ws, project):
 
 
 @pytest.mark.django_db
-def test_bulk_move_applies_the_workflow_to_every_item(workspace, project):
-    allowed = make_issue(project, "bug", "New", name="ok")
-    blocked = make_issue(project, "bug", "In Testing", name="blocked")
+def test_bulk_move_can_set_any_state(workspace, project):
+    first = make_issue(project, "bug", "New", name="first")
+    second = make_issue(project, "bug", "In Testing", name="second")
     dev = client_for(make_user(workspace, project, DEVELOPER))
     response = dev.post(
         bulk_url(workspace, project),
         {
-            "issue_ids": [str(allowed.id), str(blocked.id)],
+            "issue_ids": [str(first.id), str(second.id)],
             "properties": {"state_id": str(state_of(project, "In Progress").id)},
         },
         format="json",
     )
     assert response.status_code == 200, response.data
-    # New -> In Progress is allowed, In Testing -> In Progress is allowed too; both succeed
-    assert set(response.data["updated"]) == {str(allowed.id), str(blocked.id)}
+    assert set(response.data["updated"]) == {str(first.id), str(second.id)}
 
     tested = dev.post(
         bulk_url(workspace, project),
-        {"issue_ids": [str(blocked.id)], "properties": {"state_id": str(state_of(project, "Tested").id)}},
+        {"issue_ids": [str(second.id)], "properties": {"state_id": str(state_of(project, "Tested").id)}},
         format="json",
     )
     assert tested.status_code == 200
-    assert tested.data["updated"] == []
-    assert tested.data["failed"][0]["code"] in ("transition_forbidden", "transition_not_allowed")
+    assert tested.data["updated"] == [str(second.id)]
+    assert tested.data["failed"] == []
+    second.refresh_from_db()
+    assert second.state.name == "Tested"
 
 
 @pytest.mark.django_db
-def test_bulk_update_reports_partial_failure_without_stopping(workspace, project):
+def test_bulk_update_applies_to_every_item(workspace, project):
     in_testing = make_issue(project, "bug", "In Testing", name="a")
     in_progress = make_issue(project, "bug", "In Progress", name="b")
     qa = client_for(make_user(workspace, project, QA))
@@ -338,10 +342,10 @@ def test_bulk_update_reports_partial_failure_without_stopping(workspace, project
         format="json",
     )
     assert response.status_code == 200
-    assert response.data["updated"] == [str(in_testing.id)]
-    assert [f["issue_id"] for f in response.data["failed"]] == [str(in_progress.id)]
+    assert response.data["updated"] == [str(in_testing.id), str(in_progress.id)]
+    assert response.data["failed"] == []
     in_progress.refresh_from_db()
-    assert in_progress.state.name == "In Progress"
+    assert in_progress.state.name == "Tested"
 
 
 @pytest.mark.django_db
