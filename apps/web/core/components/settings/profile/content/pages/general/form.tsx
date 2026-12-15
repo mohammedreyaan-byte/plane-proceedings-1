@@ -214,7 +214,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
           <div className="relative h-44 w-full">
             <CoverImage
               src={userCover}
-              className="h-44 w-full rounded-lg"
+              className="h-44 w-full min-w-0 rounded-lg"
               alt={currentUser?.first_name ?? "Cover image"}
             />
             <div className="absolute -bottom-6 left-6 flex items-end justify-between">

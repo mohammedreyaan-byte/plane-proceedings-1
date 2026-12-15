@@ -5,9 +5,10 @@
  */
 
 // components
+import type { MouseEvent } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { Button } from "@plane/propel/button";
@@ -29,6 +30,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
   // router
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
+  const router = useRouter();
   const workspaceSlugValue = workspaceSlug?.toString();
 
   // store hooks
@@ -48,6 +50,19 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.WORKSPACE
   );
+
+  const handleAIClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (pathname?.includes("/ai/")) {
+      event.preventDefault();
+      const previousPath = window.sessionStorage.getItem("gmc-ai-previous-path");
+      window.sessionStorage.removeItem("gmc-ai-previous-path");
+      if (previousPath) router.back();
+      else router.push(`/${workspaceSlugValue}/`);
+      return;
+    }
+    if (pathname) window.sessionStorage.setItem("gmc-ai-previous-path", `${pathname}${window.location.search}`);
+  };
 
   // Fetch notification count
   useSWR(
@@ -86,6 +101,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
         {canUseAI && (
           <Link
             href={`/${workspaceSlugValue}/ai/`}
+            onClick={handleAIClick}
             aria-label="AI"
             title="AI"
             className={cn(

@@ -39,7 +39,7 @@ export const ProfileSettingsModal = observer(function ProfileSettingsModal() {
       handleClose={handleClose}
       position={EModalPosition.CENTER}
       width={EModalWidth.VIXL}
-      className="h-175"
+      className="h-175 max-h-[calc(100dvh-2rem)]"
     >
       <div className="@container relative size-full">
         <div className="flex size-full">

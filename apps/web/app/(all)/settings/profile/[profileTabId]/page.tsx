@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // plane imports
+import { Navigate } from "react-router";
 import { PROFILE_SETTINGS_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { TProfileSettingsTabs } from "@plane/types";
@@ -31,7 +32,9 @@ function ProfileSettingsPage(props: Route.ComponentProps) {
   // derived values
   const isAValidTab = PROFILE_SETTINGS_TABS.includes(profileTabId as TProfileSettingsTabs);
 
-  if (!currentUser || !isAValidTab)
+  if (!isAValidTab) return <Navigate to="/settings/profile/general" replace />;
+
+  if (!currentUser)
     return (
       <div className="grid size-full place-items-center px-4">
         <LogoSpinner />

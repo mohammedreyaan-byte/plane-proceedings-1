@@ -169,3 +169,23 @@
 - Usage logs created by these live checks were deleted so daily limits are unaffected.
 - Patch file: `gmc-jira-2026-12-15.patch` generated from the staged changes for this delivery.
 - Code committed and pushed to `origin/main`. The patch file itself stays local and untracked, so it is not part of the commit.
+
+## 12. AI button toggle, profile layout fix, Personal Access Tokens removal, dated patch and push
+
+### Changes made
+- AI button toggle: the navbar AI button and the sidebar AI link now save the current page path in `sessionStorage` key `gmc-ai-previous-path` when opening AI. Clicking AI again while on `/ai/` closes AI and returns to the saved page. Ctrl, Cmd, Shift and Alt clicks still open a new tab. Files: `top-navigation-root.tsx`, `sidebar-item.tsx`.
+- Profile settings layout fix: the right pane can now shrink (`min-w-0 shrink` in `content/root.tsx`), the modal height is capped with `max-h-[calc(100dvh-2rem)]` in `modal.tsx`, and the cover image has `min-w-0` in the general form. Fields and the Deactivate box now stay inside the box at 1024px, 1280px and 1440px widths.
+- Personal Access Tokens tab removed from Profile settings only. Deleted the `api-tokens` page, the `components/api-token` screens (create modal, form, generated token details, delete modal, list item, empty state), the settings loader skeleton, the token MobX store file, the `/settings/profile/api-tokens` route entries and the old workspace redirect, and the `API_TOKENS_LIST` fetch key. Removed `api-tokens` from `TProfileSettingsTabs`, `PROFILE_SETTINGS`, the grouped settings and the sidebar icons, and removed the whole Developer category. Old links to `/settings/profile/api-tokens` now redirect to `/settings/profile/general`. The server token system, the `/api/users/api-tokens/` endpoints and `@plane/services` `APITokenService` stay, because outside tools use them with API keys. No app screen used that service.
+
+### Verification
+- Web type check `pnpm --filter=web check:types` passed (exit 0). `@plane/types` and `@plane/constants` builds passed. `git diff --check` passed.
+- Web Docker image rebuilt and the web container restarted. `/gmc/` returned 200 and all containers are up.
+- Browser check at 1440x900: Profile settings shows Profile, Preferences, Notifications and Security. Personal Access Tokens and the Developer label are gone. No horizontal page overflow. The old `/settings/profile/api-tokens` address opens the Profile page. AI button: first click opened `/gmc/ai/`, second click returned to `/gmc/`.
+- Patch file: `patches/gmc-jira-latest-patch-2026-12-15.patch` holds the full diff of this delivery. The `patches/` folder is ignored by Git, so patch files are never pushed.
+- Waste check: no patch, log, temp or env secret files are tracked in Git. The only config files tracked are `.env.example` templates and `deployments/*/variables.env` with empty values. No useless tracked files were found, so none were removed.
+- Code committed and pushed to `origin/main`. Patch files stay local only.
+
+### Standing rules saved as a global skill
+- Project patch and push rule: put patch files only in the local `patches/` folder, keep them out of Git, scan the diff for secrets before commit, and never push patches or temp files.
+- Log rule: update `IMPLEMENTATION_LOG.md` after every instruction.
+- Both rules are saved in the global Freebuff skill `gmc-jira-release-rules`.

@@ -4,10 +4,10 @@
  * See the LICENSE file for details.
  */
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 // plane imports
 import type { IWorkspaceSidebarNavigationItem } from "@plane/constants";
 import { EUserPermissionsLevel } from "@plane/constants";
@@ -41,8 +41,20 @@ export const SidebarItemBase = observer(function SidebarItemBase({
   const { data } = useUser();
 
   const { toggleSidebar, isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
+  const router = useRouter();
 
-  const handleLinkClick = () => {
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (item.key === "ai" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      if (pathname?.includes("/ai/")) {
+        event.preventDefault();
+        const previousPath = window.sessionStorage.getItem("gmc-ai-previous-path");
+        window.sessionStorage.removeItem("gmc-ai-previous-path");
+        if (previousPath) router.back();
+        else router.push(`/${workspaceSlug?.toString() || ""}/`);
+        return;
+      }
+      if (pathname) window.sessionStorage.setItem("gmc-ai-previous-path", `${pathname}${window.location.search}`);
+    }
     if (window.innerWidth < 768) toggleSidebar();
     if (isExtendedSidebarOpened) toggleExtendedSidebar(false);
   };

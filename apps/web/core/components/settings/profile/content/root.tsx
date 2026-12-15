@@ -11,6 +11,7 @@ import { ScrollArea } from "@plane/propel/scrollarea";
 import type { TProfileSettingsTabs } from "@plane/types";
 import { cn } from "@plane/utils";
 // local imports
+import { PROFILE_SETTINGS_TABS } from "@plane/constants";
 import { PROFILE_SETTINGS_PAGES_MAP } from "./pages";
 
 type Props = {
@@ -20,11 +21,12 @@ type Props = {
 
 export const ProfileSettingsContent = observer(function ProfileSettingsContent(props: Props) {
   const { activeTab, className } = props;
-  const PageComponent = PROFILE_SETTINGS_PAGES_MAP[activeTab];
+  const safeTab = PROFILE_SETTINGS_TABS.includes(activeTab) ? activeTab : "general";
+  const PageComponent = PROFILE_SETTINGS_PAGES_MAP[safeTab];
 
   return (
     <ScrollArea
-      className={cn("shrink-0 overflow-y-scroll bg-surface-1", className)}
+      className={cn("min-w-0 shrink overflow-y-scroll bg-surface-1", className)}
       viewportClassName="px-8 py-9"
       scrollType="hover"
       orientation="vertical"
