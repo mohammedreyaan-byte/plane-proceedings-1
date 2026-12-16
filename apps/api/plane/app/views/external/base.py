@@ -7,6 +7,7 @@ import html
 import json
 import os
 import re
+import time
 from typing import List, Dict, Tuple
 
 # Third party import
@@ -123,6 +124,24 @@ def get_llm_config() -> Tuple[str | None, str | None, str | None]:
     return api_key, model, provider_key
 
 
+CONNECT_ATTEMPTS = 4
+RETRY_BASE_DELAY_SECONDS = 0.5
+
+
+def _sleep_before_retry(attempt: int) -> None:
+    time.sleep(RETRY_BASE_DELAY_SECONDS * attempt)
+
+
+def _post_with_retry(url: str, **kwargs):
+    for attempt in range(1, CONNECT_ATTEMPTS + 1):
+        try:
+            return requests.post(url, **kwargs)
+        except requests.ConnectionError:
+            if attempt == CONNECT_ATTEMPTS:
+                raise
+            _sleep_before_retry(attempt)
+
+
 def get_llm_response(
     task,
     prompt,
@@ -181,7 +200,15 @@ def get_llm_response(
                 request_options["extra_body"] = {"chat_template_kwargs": {"enable_thinking": enable_thinking}}
             if response_format is not None:
                 request_options["response_format"] = response_format
-            chat_completion = client.chat.completions.create(**request_options)
+            chat_completion = None
+            for attempt in range(1, CONNECT_ATTEMPTS + 1):
+                try:
+                    chat_completion = client.chat.completions.create(**request_options)
+                    break
+                except Exception as e:
+                    if e.__class__.__name__ != "APIConnectionError" or attempt == CONNECT_ATTEMPTS:
+                        raise
+                    _sleep_before_retry(attempt)
             choice = chat_completion.choices[0] if chat_completion.choices else None
             text = choice.message.content if choice else None
             if not isinstance(text, str) or not text.strip():
@@ -218,7 +245,7 @@ def get_llm_response(
             }
             if response_format:
                 payload["messages"][0]["content"] += "\n\nReturn only valid JSON matching the requested structure. Do not use markdown fences."
-            response = requests.post(
+            response = _post_with_retry(
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
                 json=payload,
@@ -244,7 +271,7 @@ def get_llm_response(
             generation_config = {"temperature": 0.2, "maxOutputTokens": max_tokens}
             if response_format:
                 generation_config["responseMimeType"] = "application/json"
-            response = requests.post(
+            response = _post_with_retry(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": api_key, "content-type": "application/json"},
                 json={

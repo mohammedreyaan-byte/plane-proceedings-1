@@ -181,6 +181,69 @@ def test_nvidia_nim_response_uses_openai_compatible_endpoint(monkeypatch):
     assert "User request:\nReturn JSON" in captured["request_options"]["messages"][1]["content"]
 
 
+def test_nvidia_nim_retries_transient_connection_error(monkeypatch):
+    from plane.app.views.external import base
+
+    class APIConnectionError(Exception):
+        pass
+
+    calls = {"count": 0}
+
+    def create_completion(**_kwargs):
+        calls["count"] += 1
+        if calls["count"] < 3:
+            raise APIConnectionError("Connection error.")
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"))])
+
+    class FakeOpenAI:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(
+                completions=SimpleNamespace(create=create_completion)
+            )
+
+    monkeypatch.setattr(base, "OpenAI", FakeOpenAI)
+    monkeypatch.setattr(base.time, "sleep", lambda _seconds: None)
+
+    text, error = base.get_llm_response(
+        "Return JSON", "Prompt", "test-key", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia"
+    )
+
+    assert error is None
+    assert text == "{}"
+    assert calls["count"] == 3
+
+
+def test_nvidia_nim_reports_connection_error_after_retries(monkeypatch):
+    from plane.app.views.external import base
+
+    class APIConnectionError(Exception):
+        pass
+
+    calls = {"count": 0}
+
+    def create_completion(**_kwargs):
+        calls["count"] += 1
+        raise APIConnectionError("Connection error.")
+
+    class FakeOpenAI:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(
+                completions=SimpleNamespace(create=create_completion)
+            )
+
+    monkeypatch.setattr(base, "OpenAI", FakeOpenAI)
+    monkeypatch.setattr(base.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(base, "log_exception", lambda _error: None)
+
+    text, error = base.get_llm_response(
+        "Return JSON", "Prompt", "test-key", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia"
+    )
+
+    assert text is None
+    assert "Could not connect to NVIDIA NIM" in error
+    assert calls["count"] == base.CONNECT_ATTEMPTS
+
+
 def test_nvidia_nim_json_request_disables_reasoning_and_sets_response_format(monkeypatch):
     from plane.app.views.external import base
 

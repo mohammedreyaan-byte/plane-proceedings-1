@@ -232,3 +232,41 @@
 ### Verification
 - `git diff --check` passed. Patch reverse-apply check passed. Staged diff scanned for secrets and junk files: none found. HTTP 200 on `/gmc/` was checked before the commit.
 - Push to `origin/main` done.
+
+## 15. Retry AI requests after short DNS and connection failures
+
+### Changes made
+- `apps/api/plane/app/views/external/base.py`: added `CONNECT_ATTEMPTS = 4` and `RETRY_BASE_DELAY_SECONDS = 0.5`. A connection failure now retries up to 4 times with a short delay (0.5s, 1.0s, 1.5s). This covers the NVIDIA client (`APIConnectionError`) and the direct `requests.post` calls for Claude and Gemini (`requests.ConnectionError`). Auth, rate limit, timeout, and other errors behave as before. The final error message is unchanged.
+- `apps/api/plane/tests/unit/views/test_docx_issue_drafts.py`: added two tests. One checks that two connection failures then a success returns the text. One checks that 4 failures return the existing `Could not connect to NVIDIA NIM` message.
+- Did not change Docker or host DNS settings, because the container cannot reach public DNS servers directly (8.8.8.8 and 1.1.1.1 gave no reply), and the existing code handles retries safely.
+
+### Verification
+- Backend tests: **67 passed, 1 warning** (`test_docx_issue_drafts.py` in unit/utils and unit/views, plus `test_ai_ask_issues.py`).
+- API image rebuilt; `api`, `worker` and `beat-worker` containers recreated. `/gmc/` returned 200.
+- Live check with the configured NVIDIA model: 5 of 5 calls returned the exact reply `RECEIVED ZETA-4718`, so the message reaches the provider and the reply comes back.
+- Live endpoint `ai-issue-drafts-from-text` returned 200 with 1 Bug draft: `Fix invoice export crash on empty date range` (urgent). No work items were created.
+- These changes are local only and are not committed or pushed yet.
+
+## 16. AI feature response check in browser
+
+### What was checked (no code changes)
+- Opened `http://localhost:6789/gmc/ai/?feature=text` in the browser.
+- Text to Work Items, run 1: pasted a bug, a feature and a task. Got 3 drafts with correct content. Types were Bug, Story, Task. Priorities were Urgent, High, None.
+- Text to Work Items, run 2 (after Start over): pasted a dashboard bug, a CSV export feature and a guide update. Got 3 drafts. Types were Bug, Story, Task. Priorities were High, Medium, Low.
+- Ask GMC Jira, question 1: `How many work items are in the GMC HRMS project?` Got a full answer: 45 work items, 44 open, 1 completed, 3 overdue, plus source work items.
+- Ask GMC Jira, question 2: `Which work items are overdue?` Got the answer `HRMS-4 is overdue.` with source HRMS-4.
+- API checks: From DOCX with a story, a bug and a task returned 200 in 13.8s with types Story, Bug, Task. Three more Text to Work Items API calls returned 200 in 19.0s, 7.7s and 3.0s with correct types Bug, Story, Task.
+- Browser console and network: all AI calls returned 200. No console errors. API logs since the last restart had 0 ERROR lines.
+- Earlier in this session after the fix: 5 of 5 direct model calls returned the exact marker reply, and `ai-issue-drafts-from-text` returned 200.
+- No work items were created in this check. Only drafts and answers were requested.
+- Result: every AI request made after the retry fix returned a proper response. No `Could not connect` or not-responding errors appeared.
+
+## 17. New latest patch, commit and push
+
+### Changes made
+- Deleted the previous local patch `patches/gmc-jira-latest-patch-2026-12-16.patch` (it held only the earlier delivery) and wrote the new latest patch in its place with the full diff of this delivery: AI connection retry fix in `base.py`, retry tests, and log sections 15 to 17.
+- Staged and committed the code, tests and log, then pushed to `origin/main`. Patch files stay local only and are not in Git.
+
+### Verification
+- `git diff --check` passed. Patch reverse-apply check passed. Staged diff scanned for secrets and junk files: none found.
+- `git status --short` confirmed no `.patch` file was staged.
