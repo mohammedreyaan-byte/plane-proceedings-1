@@ -10,6 +10,7 @@ export type TIssueDraftItem = TDocxIssueDraft & {
   id: string;
   selected: boolean;
   created: boolean;
+  cycle_id: string | null;
 };
 
 export function validateDocxFile(file: Pick<File, "name" | "size"> & Partial<Pick<File, "type">>): string | null {
@@ -72,5 +73,6 @@ export function toDraftItem(draft: TDocxIssueDraft, index: number): TIssueDraftI
     id: `${index}-${draft.title}`,
     selected: true,
     created: false,
+    cycle_id: null,
   };
 }

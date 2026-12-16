@@ -41,3 +41,23 @@ Prereq (once): `./setup.sh` — generates `apps/api/.env` from `.env.example`.
 - Teardown: `docker compose -f docker-compose-test.yml down -v`
 
 See `apps/api/tests/RUNNING_TESTS.md` for the full walkthrough and troubleshooting; see `apps/api/tests/TESTING_GUIDE.md` for test conventions and fixtures.
+
+## GMC Jira project rules (this project only)
+
+These two rules apply only in this GMC Jira project. Do not use them in other projects.
+
+### Rule 1 - Patch and push
+
+- When the user asks for a patch: write it only in the local `patches/` folder at the project root. Name it `gmc-jira-latest-patch-YYYY-MM-DD.patch` with today's date.
+- The patch holds the full diff of the current delivery (`git diff HEAD` for unstaged work, or the staged diff). Never move a patch file to the repo root.
+- Patch files must never be committed or pushed. The `patches/` folder is ignored in `.gitignore` (`/patches/`). Before every commit run `git status --short` and make sure no `.patch` file is staged. If one is staged, unstage it.
+- Before commit and push: scan the staged diff for secrets (keys, tokens, passwords, private URLs). Remove temp files, logs, screenshots and QA scripts from the commit. Stage only the code and docs files of the delivery.
+- Verify before push: run the smallest relevant check (web type check `pnpm --filter=web check:types`, package builds, `git diff --check`), rebuild affected Docker images, restart the containers, confirm HTTP 200, and click-test changed UI in the browser. Report only what you actually saw.
+- Commit message: 1-2 sentences saying why. End with the Freebuff footer: `Generated with Codebuff` and `Co-Authored-By: Codebuff <noreply@codebuff.com>`. Push only when the user asks. Do not force-push.
+- Waste check before push: run `git ls-files` and look for tracked junk (`.patch`, `.log`, `.tmp`, env secrets, QA/temp scripts). `.env.example` templates and `deployments/*/variables.env` with empty values are fine. Remove real junk with `git rm` in the same commit. Do not delete patch files that live only in the local `patches/` folder.
+
+### Rule 2 - Update the log after every instruction
+
+- After every user instruction in this project, append a short new section to `IMPLEMENTATION_LOG.md` at the project root: what changed, which files, and how you verified it.
+- Keep sections numbered in order. Keep the log in `IMPLEMENTATION_LOG.md` only; do not create a second log file.
+- The log is a normal project file. Include it in the commit when the user asks to commit.

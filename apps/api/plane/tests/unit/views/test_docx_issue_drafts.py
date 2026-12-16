@@ -10,6 +10,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from plane.db.models import Project, ProjectMember, User
+from plane.utils.issue_types import ensure_project_issue_types
 
 
 def make_docx(text="Allow users to reset their password."):
@@ -354,6 +355,7 @@ def test_docx_generates_drafts_for_any_document_content(
     assert response.data["drafts"][0]["title"] == "Allow password reset"
     assert "chocolate cake" in captured["prompt"]
     assert "Turn the supplied document into work items" in captured["task"]
+    assert "Work item type is required for every issue" in captured["task"]
 
 
 @pytest.mark.django_db
@@ -390,6 +392,45 @@ def test_text_issue_drafts_generates_from_pasted_text(api_client, project, creat
     assert response.data["type_options"] == []
     assert pasted in captured["prompt"]
     assert "Focus on quick wins" in captured["task"]
+
+
+@pytest.mark.django_db
+def test_text_issue_drafts_auto_selects_project_issue_type_when_ai_omits_it(
+    api_client, project, create_user, monkeypatch
+):
+    project.is_issue_type_enabled = True
+    project.save(update_fields=["is_issue_type_enabled"])
+    types = ensure_project_issue_types(project)
+    api_client.force_authenticate(user=create_user)
+    captured = {}
+
+    monkeypatch.setattr(
+        "plane.app.views.external.docx_issue_drafts.get_llm_config",
+        lambda: ("test-key", "claude-sonnet-5-5", "anthropic"),
+    )
+
+    def fake(task, prompt, *args, **kwargs):
+        captured["task"] = task
+        captured["prompt"] = prompt
+        return (
+            '{"summary":"","ideas":[],"issues":[{"title":"App crashes on login",'
+            '"description":"Fix the crash for all users.","acceptance_criteria":[],'
+            '"type_name":null,"priority":"high","label_names":[],"source_reference":""}]}',
+            None,
+        )
+
+    monkeypatch.setattr("plane.app.views.external.docx_issue_drafts.get_llm_response", fake)
+    response = api_client.post(
+        f"/api/workspaces/{project.workspace.slug}/projects/{project.id}/ai-issue-drafts-from-text/",
+        {"text": "The app crashes on login. Please fix it."},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["drafts"][0]["type_id"] == str(types["bug"].issue_type_id)
+    assert response.data["drafts"][0]["type_name"] == "Bug"
+    assert "Work item type is required for every issue" in captured["task"]
+    assert '"Bug"' in captured["prompt"]
 
 
 @pytest.mark.django_db

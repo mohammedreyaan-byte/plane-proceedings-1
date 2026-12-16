@@ -188,6 +188,123 @@ def extract_docx_text(uploaded_file):
     return extracted_text
 
 
+ISSUE_TYPE_ALIASES = {
+    "bug": {
+        "bug",
+        "bugs",
+        "defect",
+        "defects",
+        "error",
+        "errors",
+        "crash",
+        "fix",
+        "regression",
+        "incident",
+    },
+    "story": {
+        "story",
+        "stories",
+        "user story",
+        "user stories",
+        "feature",
+        "features",
+        "enhancement",
+        "enhancements",
+    },
+    "task": {
+        "task",
+        "tasks",
+        "chore",
+        "chores",
+        "sub-task",
+        "sub-tasks",
+        "subtask",
+        "subtasks",
+        "work item",
+        "work items",
+    },
+    "epic": {"epic", "epics"},
+}
+
+
+def _normalize_type_name(name):
+    if not isinstance(name, str):
+        return ""
+    return " ".join(name.strip().casefold().split())
+
+
+def _match_issue_type(name, type_by_name):
+    normalized = _normalize_type_name(name)
+    if not normalized:
+        return None
+    if normalized in type_by_name:
+        return type_by_name[normalized]
+    for canonical, aliases in ISSUE_TYPE_ALIASES.items():
+        if normalized in aliases:
+            for candidate in (canonical, f"{canonical}s"):
+                if candidate in type_by_name:
+                    return type_by_name[candidate]
+    return None
+
+
+def _default_issue_type(title, description, type_by_name):
+    """Pick a reliable Story, Task, or Bug type when the model leaves the type empty."""
+    if not type_by_name:
+        return None
+
+    def pick(canonical):
+        for candidate in (canonical, f"{canonical}s"):
+            if candidate in type_by_name:
+                return type_by_name[candidate]
+        return None
+
+    text = f"{title} {description}".casefold()
+    bug_words = (
+        "bug",
+        "error",
+        "crash",
+        "broken",
+        "fail",
+        "fix",
+        "defect",
+        "regression",
+        "exception",
+        "timeout",
+        "not working",
+        "incorrect",
+        "wrong",
+    )
+    story_words = (
+        "add ",
+        "allow ",
+        "implement",
+        "feature",
+        "support",
+        "enable",
+        "user can",
+        "build ",
+        "create ",
+        "new ",
+        "page",
+        "screen",
+        "workflow",
+        "requirement",
+    )
+    if any(word in text for word in bug_words):
+        match = pick("bug")
+        if match:
+            return match
+    if any(word in text for word in story_words):
+        match = pick("story")
+        if match:
+            return match
+    for canonical in ("task", "story", "bug"):
+        match = pick(canonical)
+        if match:
+            return match
+    return None
+
+
 def parse_issue_drafts(response_text, available_types, available_labels):
     """Parse and constrain model output to safe, project-owned issue options."""
     if not isinstance(response_text, str) or len(response_text) > MAX_AI_RESPONSE_CHARS:
@@ -205,7 +322,7 @@ def parse_issue_drafts(response_text, available_types, available_labels):
     if not isinstance(payload, dict) or not isinstance(payload.get("issues"), list):
         raise ValueError("The AI returned an unexpected response. Try generating drafts again.")
 
-    type_by_name = {item["name"].strip().casefold(): item for item in available_types}
+    type_by_name = {_normalize_type_name(item["name"]): item for item in available_types}
     label_by_name = {item["name"].strip().casefold(): item for item in available_labels}
     drafts = []
     seen_titles = set()
@@ -230,8 +347,9 @@ def parse_issue_drafts(response_text, available_types, available_labels):
             criteria = []
         criteria = [item.strip()[:500] for item in criteria if isinstance(item, str) and item.strip()][:20]
 
-        type_name = candidate.get("type_name")
-        issue_type = type_by_name.get(type_name.strip().casefold()) if isinstance(type_name, str) else None
+        issue_type = _match_issue_type(candidate.get("type_name"), type_by_name)
+        if issue_type is None:
+            issue_type = _default_issue_type(title, description, type_by_name)
         priority = candidate.get("priority", "none")
         if not isinstance(priority, str) or priority.lower() not in ALLOWED_PRIORITIES:
             priority = "none"

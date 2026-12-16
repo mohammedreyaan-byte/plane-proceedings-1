@@ -4,23 +4,23 @@
  * See the LICENSE file for details.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { observer } from "mobx-react";
 import { FileText, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
 import { ISSUE_PRIORITIES } from "@plane/constants";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TIssue } from "@plane/types";
-import type { TDocxIssueDraft, TDocxIssueDraftsResponse } from "@/services/ai.service";
+import { useCycle } from "@/hooks/store/use-cycle";
+import type { TDocxIssueDraftsResponse } from "@/services/ai.service";
 import { AIService } from "@/services/ai.service";
 import { IssueService } from "@/services/issue/issue.service";
+import type { TIssueDraftItem } from "./utils";
 import { createDraftsSequentially, getPendingDrafts, toDescriptionHtml, toDraftItem, validateDocxFile } from "./utils";
 
 export type TIssueDraftsMode = "docx" | "text";
-type DraftItem = TDocxIssueDraft & {
-  id: string;
-  selected: boolean;
-  created: boolean;
-};
+type DraftItem = TIssueDraftItem;
+type CycleOption = { id: string; name: string; isCurrent: boolean };
 
 const MAX_TEXT_CHARS = 60_000;
 const aiService = new AIService();
@@ -35,10 +35,11 @@ type Props = {
   disabledReason?: string;
 };
 
-export function IssueDraftsPanel(props: Props) {
+export const IssueDraftsPanel = observer(function IssueDraftsPanel(props: Props) {
   const { mode, workspaceSlug, projectId, projectName, onClose, disabledReason } = props;
   const isDocx = mode === "docx";
   const idPrefix = `ai-${mode}`;
+  const { fetchAllCycles, getProjectCycleDetails } = useCycle();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [pastedText, setPastedText] = useState("");
@@ -52,6 +53,28 @@ export function IssueDraftsPanel(props: Props) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createSummary, setCreateSummary] = useState("");
+
+  useEffect(() => {
+    if (!workspaceSlug || !projectId) return;
+    void fetchAllCycles(workspaceSlug, projectId);
+  }, [fetchAllCycles, projectId, workspaceSlug]);
+
+  const now = Date.now();
+  const cycleOptions: CycleOption[] = (projectId ? (getProjectCycleDetails(projectId) ?? []) : [])
+    .filter(
+      (cycle) =>
+        !cycle.archived_at &&
+        cycle.status?.toLowerCase() !== "completed" &&
+        !(cycle.end_date && new Date(cycle.end_date).getTime() < now)
+    )
+    .map((cycle) => ({
+      id: cycle.id,
+      name: cycle.name,
+      isCurrent: cycle.status?.toLowerCase() === "current",
+      sortOrder: cycle.sort_order ?? 0,
+    }))
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || a.sortOrder - b.sortOrder)
+    .map(({ id, name, isCurrent }) => ({ id, name, isCurrent }));
 
   const busy = isGenerating || isCreating;
   const textValue = pastedText.trim();
@@ -158,6 +181,7 @@ export function IssueDraftsPanel(props: Props) {
 
     setIsCreating(true);
     setError("");
+    let cycleFailures = 0;
     const { createdCount, failedCount } = await createDraftsSequentially(
       pendingDrafts,
       async (draft) => {
@@ -169,16 +193,29 @@ export function IssueDraftsPanel(props: Props) {
           type_id: draft.type_id || undefined,
           label_ids: draft.labels.map((label) => label.id),
         };
-        return issueService.createIssue(workspaceSlug, projectId, payload);
+        const created = await issueService.createIssue(workspaceSlug, projectId, payload);
+        if (draft.cycle_id && created?.id) {
+          try {
+            await issueService.addIssueToCycle(workspaceSlug, projectId, draft.cycle_id, { issues: [created.id] });
+          } catch {
+            cycleFailures += 1;
+          }
+        }
+        return created;
       },
       (draftId) => updateDraft(draftId, { created: true })
     );
 
     setIsCreating(false);
-    const summary = `${createdCount} work item${createdCount === 1 ? "" : "s"} created${failedCount ? `; ${failedCount} failed and can be retried` : ""}.`;
+    const cycleNote = cycleFailures
+      ? ` ${cycleFailures} created work item${cycleFailures === 1 ? " was" : "s were"} not added to the selected cycle.`
+      : "";
+    const summary = `${createdCount} work item${createdCount === 1 ? "" : "s"} created${failedCount ? `; ${failedCount} failed and can be retried` : ""}.${cycleNote}`;
     setCreateSummary(summary);
     if (failedCount) {
       setError("Some work items could not be created. Review the remaining drafts and retry.");
+    } else if (cycleFailures) {
+      setError("Some work items were created but could not be added to the selected cycle. Add them to the cycle from the work item.");
     } else {
       setToast({ type: TOAST_TYPE.SUCCESS, title: "Work items created", message: summary });
     }
@@ -490,7 +527,7 @@ export function IssueDraftsPanel(props: Props) {
                         className="focus:border-accent-primary w-full resize-y rounded-md border border-subtle bg-surface-1 px-3 py-2 text-13 text-primary outline-none disabled:opacity-60"
                       />
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <div>
                         <label
                           className="mb-1 block text-12 font-medium text-secondary"
@@ -515,6 +552,31 @@ export function IssueDraftsPanel(props: Props) {
                           {typeOptions.map((option) => (
                             <option key={option.id} value={option.id}>
                               {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label
+                          className="mb-1 block text-12 font-medium text-secondary"
+                          htmlFor={`${idPrefix}-cycle-${index}`}
+                        >
+                          Sprint / cycle
+                        </label>
+                        <select
+                          id={`${idPrefix}-cycle-${index}`}
+                          value={draft.cycle_id ?? ""}
+                          disabled={draft.created || isCreating || cycleOptions.length === 0}
+                          onChange={(event) => updateDraft(draft.id, { cycle_id: event.target.value || null })}
+                          className="focus:border-accent-primary w-full rounded-md border border-subtle bg-surface-1 px-3 py-2 text-13 text-primary outline-none disabled:opacity-60"
+                        >
+                          <option value="">
+                            {cycleOptions.length === 0 ? "No cycles in this project" : "No cycle"}
+                          </option>
+                          {cycleOptions.map((cycle) => (
+                            <option key={cycle.id} value={cycle.id}>
+                              {cycle.name}
+                              {cycle.isCurrent ? " (current)" : ""}
                             </option>
                           ))}
                         </select>
@@ -621,7 +683,7 @@ export function IssueDraftsPanel(props: Props) {
       </div>
     </div>
   );
-}
+});
 
 function FocusInput(props: {
   id: string;

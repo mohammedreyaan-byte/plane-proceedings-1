@@ -144,9 +144,86 @@ def test_parse_issue_drafts_maps_only_existing_project_options_and_deduplicates(
     assert drafts[0]["type_id"] == "type-task"
     assert drafts[0]["labels"] == [{"id": "label-security", "name": "Security"}]
     assert drafts[0]["source_reference"] == "Account access"
-    assert drafts[1]["type_id"] is None
+    assert drafts[1]["type_id"] == "type-task"
+    assert drafts[1]["type_name"] == "Task"
     assert drafts[1]["priority"] == "none"
     assert drafts[1]["labels"] == []
+
+
+TYPES = [
+    {"id": "type-bug", "name": "Bug"},
+    {"id": "type-task", "name": "Task"},
+    {"id": "type-story", "name": "Story"},
+    {"id": "type-epic", "name": "Epic"},
+]
+
+
+def test_parse_issue_drafts_selects_story_task_bug_by_default_when_ai_leaves_type_empty():
+    model_response = json.dumps(
+        {
+            "issues": [
+                {
+                    "title": "App crashes when saving the profile form",
+                    "description": "Saving the form throws an error and loses data.",
+                    "type_name": None,
+                },
+                {
+                    "title": "Add password reset by email",
+                    "description": "Users can request a reset link from the login screen.",
+                    "type_name": "",
+                },
+                {
+                    "title": "Prepare release notes",
+                    "description": "Collect changes and publish the monthly summary.",
+                    "type_name": "Unknown type",
+                },
+            ]
+        }
+    )
+
+    drafts = parse_issue_drafts(model_response, TYPES, [])
+
+    assert [draft["type_id"] for draft in drafts] == ["type-bug", "type-story", "type-task"]
+    assert [draft["type_name"] for draft in drafts] == ["Bug", "Story", "Task"]
+
+
+def test_parse_issue_drafts_keeps_ai_type_and_maps_aliases():
+    model_response = json.dumps(
+        {
+            "issues": [
+                {
+                    "title": "Crash on login",
+                    "description": "Fix the crash.",
+                    "type_name": "story",
+                },
+                {
+                    "title": "Login button is broken",
+                    "description": "Users cannot sign in.",
+                    "type_name": "bug",
+                },
+                {
+                    "title": "Update onboarding docs",
+                    "description": "Refresh the setup guide.",
+                    "type_name": "Task",
+                },
+            ]
+        }
+    )
+
+    drafts = parse_issue_drafts(model_response, TYPES, [])
+
+    assert [draft["type_id"] for draft in drafts] == ["type-story", "type-bug", "type-task"]
+
+
+def test_parse_issue_drafts_leaves_type_empty_when_project_has_no_issue_types():
+    model_response = json.dumps(
+        {"issues": [{"title": "Fix crash", "description": "App crashes.", "type_name": "Bug"}]}
+    )
+
+    drafts = parse_issue_drafts(model_response, [], [])
+
+    assert drafts[0]["type_id"] is None
+    assert drafts[0]["type_name"] == ""
 
 
 @pytest.mark.parametrize("response", ["not json", "{}", '{"issues":[]}'])

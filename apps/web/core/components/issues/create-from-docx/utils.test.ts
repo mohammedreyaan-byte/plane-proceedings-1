@@ -25,7 +25,7 @@ function makeDraft(id: string, updates: Partial<TIssueDraftItem> = {}): TIssueDr
     labels: [],
     source_reference: "",
   };
-  return { ...draft, id, selected: true, created: false, ...updates };
+  return { ...draft, id, selected: true, created: false, cycle_id: null, ...updates };
 }
 
 describe("DOCX issue draft helpers", () => {

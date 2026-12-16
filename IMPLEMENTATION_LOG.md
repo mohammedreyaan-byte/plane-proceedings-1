@@ -188,4 +188,47 @@
 ### Standing rules saved as a global skill
 - Project patch and push rule: put patch files only in the local `patches/` folder, keep them out of Git, scan the diff for secrets before commit, and never push patches or temp files.
 - Log rule: update `IMPLEMENTATION_LOG.md` after every instruction.
-- Both rules are saved in the global Freebuff skill `gmc-jira-release-rules`.
+- Both rules are saved in this project's `AGENTS.md` under "GMC Jira project rules (this project only)". An earlier global Freebuff skill with the same rules was deleted, so the rules apply only in this project.
+
+## 13. AI work item type default and sprint/cycle selection for Text and From DOCX
+
+### Changes made
+- Backend `apps/api/plane/app/utils/docx_issue_drafts.py`: `parse_issue_drafts` now normalizes type names, maps aliases (bug/defect/fix, story/feature/user story, task/chore, epic), and picks a default Story, Task or Bug from the content when the AI leaves the type empty or returns an unknown type. Bug words win first, then Story words, then neutral Task. Projects without issue types still leave the type empty for the project default.
+- Backend `apps/api/plane/app/views/external/docx_issue_drafts.py`: the shared DOCX/text prompt now requires a work item type for every draft. It explains when to choose Bug, Story or Task and says never to return null when types exist. The JSON schema now shows `type_name` as a string.
+- Frontend `apps/web/core/components/issues/create-from-docx/panel.tsx` is now an observer component and loads project cycles. Each draft has a new "Sprint / cycle" select next to "Work item type" and "Suggested priority". Options list active and future cycles with the current cycle first and marked "(current)". Completed, ended and archived cycles are hidden. The select is disabled with "No cycles in this project" when the project has none. The field is in the shared panel, so both Text to Work Items and From DOCX have it.
+- When creating work items, the panel attaches each created item to the chosen cycle with `IssueService.addIssueToCycle`. Items with "No cycle" stay unassigned. A cycle attach failure is reported in the result summary and alert without creating duplicates.
+- Helper `apps/web/core/components/issues/create-from-docx/utils.ts`: draft items carry `cycle_id`, default `null`; the helper test fixture was updated.
+
+### Verification
+- Backend unit and view tests: **40 passed, 1 warning** (`test_docx_issue_drafts.py` in unit/utils and unit/views), including new tests for automatic Story/Task/Bug fallback, alias mapping, keeping the AI type, empty types on projects without issue types, and a new view test that checks the prompt and auto-selected Bug type.
+- Web: `pnpm --filter=web check:types` passed; `utils.test.ts` passed (4 tests).
+- API and web Docker images rebuilt and containers recreated; `/gmc/` returned 200.
+- Live AI API checks with the configured provider:
+  - Text bug report: Bug (`Fix login page 500 error on Save click`, priority urgent).
+  - Text feature request: Story (`Implement password reset email functionality`, priority high).
+  - Text operational work: all three drafts became Task.
+  - DOCX with one bug, one feature and one task: Bug, Story and Task respectively, in document order.
+- Browser check on `/gmc/ai/?feature=text` at 1440x900:
+  - Drafts auto-selected Bug, Story and Task (for checkout crash, save address feature, and certificate/runbook work).
+  - "Sprint / cycle" select appeared next to type and priority in a three-column row; page had no horizontal overflow.
+  - With one temporary current cycle, the select listed "No cycle" and "QA Temp Sprint (delete me) (current)". With no cycles, it showed a disabled "No cycles in this project".
+  - Selected the temporary cycle for the first draft only, clicked Create 3 work items. All three work items were created with types Bug, Story and Task. The first work item was in the temporary cycle; the other two had no cycle.
+- Test data cleanup: the 3 test work items, their cycle links and activity rows, and both temporary test cycles were deleted. No test work items or cycles remain.
+- Note: the AI provider had short DNS connection failures during live checks ("Could not connect to NVIDIA NIM"). Retrying the same request succeeded. This is existing provider connectivity, not changed code.
+
+## 14. Patch, commit and push, plus AI connection check
+
+### Changes made
+- Created local patch `patches/gmc-jira-latest-patch-2026-12-16.patch` with the full diff of this delivery (AI type default, sprint/cycle selector for Text and From DOCX, tests, log and project rules in `AGENTS.md`).
+- Committed and pushed the delivery files to `origin/main`. Patch files stay local only.
+
+### AI connection check (read-only)
+- Checked the API container DNS and connection to `integrate.api.nvidia.com` with read-only commands. Result: the problem is in container DNS, not in NVIDIA NIM and not in our code.
+- Inside `plane-6789-api`: DNS lookup failed with `[Errno -3] Try again` in 11 of 12 tries. TCP port 443 worked when the lookup succeeded. HTTPS `GET /v1/models` returned HTTP 200 once, then failed twice on DNS.
+- On the host: DNS and TCP 443 worked in 6 of 6 tries (IP `75.2.113.119`).
+- Container `/etc/resolv.conf` uses Docker DNS `127.0.0.11`, which forwards to host DNS `192.168.65.7`. The API logs show `httpx.ConnectError: [Errno -3] Try again` from `getaddrinfo` inside the OpenAI client.
+- Existing code in `base.py` sets `max_retries=0` for NVIDIA, so one DNS blip fails the request. Retrying the same request succeeds. No code was changed for this check.
+
+### Verification
+- `git diff --check` passed. Patch reverse-apply check passed. Staged diff scanned for secrets and junk files: none found. HTTP 200 on `/gmc/` was checked before the commit.
+- Push to `origin/main` done.
